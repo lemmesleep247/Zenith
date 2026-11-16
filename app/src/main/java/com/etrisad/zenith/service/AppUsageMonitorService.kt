@@ -601,7 +601,7 @@ class AppUsageMonitorService : Service() {
             }
 
             if (triggeredGoals.isNotEmpty()) {
-                triggeredGoals.forEach { goal ->
+                triggeredGoals.filter { it.isRemindersEnabled }.forEach { goal ->
                     sendGoalSuggestionNotification(goal)
                 }
 
@@ -614,13 +614,9 @@ class AppUsageMonitorService : Service() {
                     if (!isNightTime && !SharedMonitoringState.isBedtimeActive) {
                         sendGoalCallerNotification(overlayGoals)
                     }
-                    triggeredGoals.forEach { goal ->
-                        shieldRepository.updateShield(goal.copy(lastGoalReminderTimestamp = currentTime))
-                    }
-                } else {
-                    triggeredGoals.forEach { goal ->
-                        shieldRepository.updateShield(goal.copy(lastGoalReminderTimestamp = currentTime))
-                    }
+                }
+                triggeredGoals.forEach { goal ->
+                    shieldRepository.updateShield(goal.copy(lastGoalReminderTimestamp = currentTime))
                 }
             }
         } catch (e: Exception) {
@@ -2050,6 +2046,9 @@ class AppUsageMonitorService : Service() {
         if (effectiveShield?.type == FocusType.GOAL && SharedMonitoringState.notifiedGoals.contains(actualTargetPackage)) {
             return
         }
+        if (effectiveShield?.type == FocusType.GOAL && !effectiveShield.isGoalOverlayEnabled) {
+            return
+        }
 
         if (effectiveShield != null && !InterceptOverlayManager.isShowing) {
             if (effectiveShield.type == FocusType.GOAL && !isWebsite) {
@@ -2441,7 +2440,8 @@ class AppUsageMonitorService : Service() {
         val isPaused = SharedMonitoringState.isPomodoroPaused
 
         SharedMonitoringState.isPomodoroActive = isActive
-        SharedMonitoringState.isPomodoroBlockingActive = isActive && !isPaused
+        SharedMonitoringState.isPomodoroBlockingActive = isActive && !isPaused && !prefs.pomodoroRelaxedMode
+        SharedMonitoringState.isPomodoroRelaxedMode = isActive && prefs.pomodoroRelaxedMode
         SharedMonitoringState.isPomodoroBreakActive = isBreak
         SharedMonitoringState.pomodoroAllowedPackages = prefs.pomodoroAllowedPackages
         SharedMonitoringState.pomodoroBlockAllowedApps = prefs.pomodoroBlockAllowedApps

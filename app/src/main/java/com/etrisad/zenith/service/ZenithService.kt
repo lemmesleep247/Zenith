@@ -1364,6 +1364,9 @@ class ZenithService : AccessibilityService() {
             if (effectiveShield?.type == FocusType.GOAL && SharedMonitoringState.notifiedGoals.contains(actualTargetPackage)) {
                 return
             }
+            if (effectiveShield?.type == FocusType.GOAL && !effectiveShield.isGoalOverlayEnabled) {
+                return
+            }
 
             if (effectiveShield != null && (!InterceptOverlayManager.isShowing || InterceptOverlayManager.currentPackage != actualTargetPackage)) {
                 if (isWebsite && effectiveShield.isAutoQuitEnabled) {
@@ -1779,7 +1782,8 @@ class ZenithService : AccessibilityService() {
         val isPaused = SharedMonitoringState.isPomodoroPaused
 
         SharedMonitoringState.isPomodoroActive = isActive
-        SharedMonitoringState.isPomodoroBlockingActive = isActive && !isPaused
+        SharedMonitoringState.isPomodoroBlockingActive = isActive && !isPaused && !prefs.pomodoroRelaxedMode
+        SharedMonitoringState.isPomodoroRelaxedMode = isActive && prefs.pomodoroRelaxedMode
         SharedMonitoringState.isPomodoroBreakActive = isBreak
         SharedMonitoringState.pomodoroAllowedPackages = prefs.pomodoroAllowedPackages
         SharedMonitoringState.pomodoroBlockAllowedApps = prefs.pomodoroBlockAllowedApps
