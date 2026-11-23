@@ -134,6 +134,10 @@ fun LevelScreen(
             ?.takeIf { it.requiredLevel <= level } ?: PROFILE_SHAPES.first()
     }
     val equippedShape = equippedShapeDef.shapeResolver()
+    val equippedHeroShapeDef = remember(preferences.userHeroShape, level) {
+        HERO_SHAPES.find { it.id == preferences.userHeroShape }
+            ?.takeIf { it.requiredLevel <= level } ?: HERO_SHAPES.first()
+    }
     val nextReward = remember(level) { nextLevelReward(level) }
     var selectedBorder by remember { mutableStateOf<AvatarBorder?>(null) }
 
@@ -315,10 +319,10 @@ fun LevelScreen(
                                 enabled = unlocked,
                                 shape = rewardGroupShape(index, LEVEL_TITLES.size, unlocked),
                                 colors = CardDefaults.cardColors(
-                                    containerColor = if (unlocked) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.surfaceContainerHigh
+                                    containerColor = when {
+                                        !unlocked -> MaterialTheme.colorScheme.surfaceContainerHigh
+                                        equipped -> MaterialTheme.colorScheme.primary
+                                        else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
                                     },
                                     disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                                 ),
@@ -333,15 +337,15 @@ fun LevelScreen(
                                             .size(36.dp)
                                             .clip(CircleShape)
                                             .background(
-                                                if (unlocked) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.2f)
-                                                else MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+                                                if (equipped) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.2f)
+                                                else MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
                                             ),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
                                             imageVector = Icons.Outlined.WorkspacePremium,
                                             contentDescription = null,
-                                            tint = if (unlocked) MaterialTheme.colorScheme.onPrimary
+                                            tint = if (equipped) MaterialTheme.colorScheme.onPrimary
                                             else MaterialTheme.colorScheme.primary,
                                             modifier = Modifier.size(20.dp)
                                         )
@@ -352,8 +356,11 @@ fun LevelScreen(
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.Bold,
                                         textAlign = TextAlign.Center,
-                                        color = if (unlocked) MaterialTheme.colorScheme.onPrimary
-                                        else MaterialTheme.colorScheme.onSurface,
+                                        color = when {
+                                            equipped -> MaterialTheme.colorScheme.onPrimary
+                                            unlocked -> MaterialTheme.colorScheme.primary
+                                            else -> MaterialTheme.colorScheme.onSurface
+                                        },
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f)
@@ -361,8 +368,11 @@ fun LevelScreen(
                                     Text(
                                         text = "Lv ${title.requiredLevel}",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = if (unlocked) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.75f)
-                                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        color = when {
+                                            equipped -> MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.75f)
+                                            unlocked -> MaterialTheme.colorScheme.primary.copy(alpha = 0.75f)
+                                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
                                         maxLines = 1
                                     )
                                     Box(
@@ -417,10 +427,10 @@ fun LevelScreen(
                                 enabled = true,
                                 shape = rewardGroupShape(index, AVATAR_BORDERS.size, unlocked),
                                 colors = CardDefaults.cardColors(
-                                    containerColor = if (unlocked) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.surfaceContainerHigh
+                                    containerColor = when {
+                                        !unlocked -> MaterialTheme.colorScheme.surfaceContainerHigh
+                                        equipped -> MaterialTheme.colorScheme.primary
+                                        else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
                                     },
                                     disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                                 ),
@@ -467,8 +477,11 @@ fun LevelScreen(
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.Bold,
                                         textAlign = TextAlign.Center,
-                                        color = if (unlocked) MaterialTheme.colorScheme.onPrimary
-                                        else MaterialTheme.colorScheme.onSurface,
+                                        color = when {
+                                            equipped -> MaterialTheme.colorScheme.onPrimary
+                                            unlocked -> MaterialTheme.colorScheme.primary
+                                            else -> MaterialTheme.colorScheme.onSurface
+                                        },
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f)
@@ -477,8 +490,11 @@ fun LevelScreen(
                                         text = "Lv ${border.requiredLevel} - ${border.colors.size} color" +
                                             if (border.colors.size > 1) "s" else "",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = if (unlocked) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.75f)
-                                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        color = when {
+                                            equipped -> MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.75f)
+                                            unlocked -> MaterialTheme.colorScheme.primary.copy(alpha = 0.75f)
+                                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -532,10 +548,10 @@ fun LevelScreen(
                                 enabled = unlocked,
                                 shape = rewardGroupShape(index, PROFILE_SHAPES.size, unlocked),
                                 colors = CardDefaults.cardColors(
-                                    containerColor = if (unlocked) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.surfaceContainerHigh
+                                    containerColor = when {
+                                        !unlocked -> MaterialTheme.colorScheme.surfaceContainerHigh
+                                        equipped -> MaterialTheme.colorScheme.primary
+                                        else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
                                     },
                                     disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                                 ),
@@ -550,8 +566,8 @@ fun LevelScreen(
                                             .size(40.dp)
                                             .clip(pShape)
                                             .background(
-                                                if (unlocked) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.25f)
-                                                else MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+                                                if (equipped) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.25f)
+                                                else MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
                                             ),
                                         contentAlignment = Alignment.Center
                                     ) {
@@ -567,7 +583,10 @@ fun LevelScreen(
                                                 modifier = Modifier
                                                     .size(20.dp)
                                                     .clip(pShape)
-                                                    .background(MaterialTheme.colorScheme.onPrimary)
+                                                    .background(
+                                                        if (equipped) MaterialTheme.colorScheme.onPrimary
+                                                        else MaterialTheme.colorScheme.primary
+                                                    )
                                             )
                                         }
                                     }
@@ -577,8 +596,11 @@ fun LevelScreen(
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.Bold,
                                         textAlign = TextAlign.Center,
-                                        color = if (unlocked) MaterialTheme.colorScheme.onPrimary
-                                        else MaterialTheme.colorScheme.onSurface,
+                                        color = when {
+                                            equipped -> MaterialTheme.colorScheme.onPrimary
+                                            unlocked -> MaterialTheme.colorScheme.primary
+                                            else -> MaterialTheme.colorScheme.onSurface
+                                        },
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f)
@@ -586,8 +608,11 @@ fun LevelScreen(
                                     Text(
                                         text = "Lv ${pShapeDef.requiredLevel}",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = if (unlocked) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.75f)
-                                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        color = when {
+                                            equipped -> MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.75f)
+                                            unlocked -> MaterialTheme.colorScheme.primary.copy(alpha = 0.75f)
+                                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
                                         maxLines = 1
                                     )
                                     Box(
@@ -612,70 +637,131 @@ fun LevelScreen(
         }
     }
 
-    item(key = "history") {
-            StaggeredItem(index = 3, staggerStage = staggerStage) {
-                Column {
-                    PreferenceCategory(title = "Daily XP")
-                Card(
-                    shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                    ),
-                    modifier = Modifier.fillMaxWidth()
+    item(key = "hero-shapes") {
+        StaggeredItem(index = 3, staggerStage = staggerStage) {
+            Column {
+                PreferenceCategory(title = "Background Shapes")
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(24.dp))
                 ) {
-                    Column(modifier = Modifier.padding(20.dp)) {
-                        Text(
-                            text = "Saved ${formatCompactDuration(state.totalSavedMillis)} in total",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        if (state.xpHistory.isEmpty()) {
-                            Text(
-                                text = "No XP recorded yet - check back tomorrow",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        } else {
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                state.xpHistory.forEach { day ->
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier.fillMaxWidth()
+                    LazyRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        itemsIndexed(HERO_SHAPES, key = { _, s -> "hero-shape-${s.id}" }) { index, heroDef ->
+                            val unlocked = level >= heroDef.requiredLevel
+                            val equipped = equippedHeroShapeDef.id == heroDef.id && unlocked
+                            val heroPreview = heroDef.shapeResolver()
+                            Card(
+                                onClick = {
+                                    scope.launch {
+                                        preferencesRepository.setUserHeroShape(
+                                            if (equipped) "" else heroDef.id
+                                        )
+                                    }
+                                },
+                                enabled = unlocked,
+                                shape = rewardGroupShape(index, HERO_SHAPES.size, unlocked),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = when {
+                                        !unlocked -> MaterialTheme.colorScheme.surfaceContainerHigh
+                                        equipped -> MaterialTheme.colorScheme.secondary
+                                        else -> MaterialTheme.colorScheme.secondary.copy(alpha = 0.15f)
+                                    },
+                                    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                                ),
+                                modifier = Modifier.width(124.dp).aspectRatio(0.78f)
+                            ) {
+                                Column(
+                                    modifier = Modifier.fillMaxSize().padding(10.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(40.dp)
+                                            .clip(heroPreview)
+                                            .background(
+                                                if (equipped) MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.25f)
+                                                else MaterialTheme.colorScheme.secondary.copy(alpha = 0.2f)
+                                            ),
+                                        contentAlignment = Alignment.Center
                                     ) {
-                                        Text(
-                                            text = prettyProfileDate(day.date),
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                        Text(
-                                            text = "+${formatXp(day.xp.toLong())} XP",
-                                            style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.Black,
-                                            color = MaterialTheme.colorScheme.tertiary
-                                        )
+                                        if (!unlocked) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.Lock,
+                                                contentDescription = "Locked",
+                                                tint = MaterialTheme.colorScheme.outline,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                        } else {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(20.dp)
+                                                    .clip(heroPreview)
+                                                    .background(
+                                                        if (equipped) MaterialTheme.colorScheme.onSecondary
+                                                        else MaterialTheme.colorScheme.secondary
+                                                    )
+                                            )
+                                        }
+                                    }
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = heroDef.name,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        textAlign = TextAlign.Center,
+                                        color = when {
+                                            equipped -> MaterialTheme.colorScheme.onSecondary
+                                            unlocked -> MaterialTheme.colorScheme.secondary
+                                            else -> MaterialTheme.colorScheme.onSurface
+                                        },
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Text(
+                                        text = "Lv ${heroDef.requiredLevel}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = when {
+                                            equipped -> MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.75f)
+                                            unlocked -> MaterialTheme.colorScheme.secondary.copy(alpha = 0.75f)
+                                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                        maxLines = 1
+                                    )
+                                    Box(
+                                        modifier = Modifier.height(20.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        if (equipped) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.CheckCircleOutline,
+                                                contentDescription = "Equipped",
+                                                tint = MaterialTheme.colorScheme.onSecondary,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
-                        Spacer(modifier = Modifier.height(8.dp))
-                        HorizontalDivider(
-                            thickness = 0.5.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "Shields earn XP for staying under the limit " +
-                                "(less usage = more XP, over the limit = 0). Goals earn " +
-                                "XP for reaching the target, plus a bonus for going over. " +
-                                "Completed Pomodoro focus sessions also earn XP based on " +
-                                "focus time (Relaxed Mode pays slightly less). Each level " +
-                                "needs more XP than the last.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
                     }
                 }
+            }
+        }
+    }
+
+    item(key = "history") {
+        StaggeredItem(index = 4, staggerStage = staggerStage) {
+            Column {
+                PreferenceCategory(title = "Daily XP")
+                XpHistorySection(
+                    days = state.xpHistory,
+                    totalSavedMillis = state.totalSavedMillis
+                )
             }
         }
     }
