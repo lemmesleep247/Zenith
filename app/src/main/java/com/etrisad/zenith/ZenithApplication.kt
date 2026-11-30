@@ -43,6 +43,14 @@ class ZenithApplication : Application(), ImageLoaderFactory {
         UserPreferencesRepository(this)
     }
 
+    val recapRepository: com.etrisad.zenith.data.repository.RecapRepository by lazy {
+        com.etrisad.zenith.data.repository.RecapRepository(
+            this,
+            ZenithDatabase.getDatabase(this).recapDao(),
+            userPreferencesRepository
+        )
+    }
+
     val shieldRepository: ShieldRepository by lazy {
         try {
             DbLogBuffer.d("ZenithDB", "Initializing database...")
@@ -139,6 +147,9 @@ class ZenithApplication : Application(), ImageLoaderFactory {
                     }
                     if (prefs.weeklyInsightEnabled) {
                         com.etrisad.zenith.worker.NotificationInsightsWorker.scheduleWeeklyInsight(this@ZenithApplication)
+                    }
+                    if (prefs.recapNotificationEnabled) {
+                        com.etrisad.zenith.worker.NotificationInsightsWorker.scheduleMonthlyRecap(this@ZenithApplication)
                     }
                     if (prefs.alarmMasterEnabled) {
                         com.etrisad.zenith.worker.AlarmWatchdogWorker.enqueue(this@ZenithApplication)
