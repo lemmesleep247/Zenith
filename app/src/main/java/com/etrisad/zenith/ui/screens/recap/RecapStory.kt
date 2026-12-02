@@ -83,6 +83,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
@@ -140,6 +141,7 @@ internal class RecapStoryData(
     val avatarUri: String,
     val bannerUri: String = "",
     val profileShapeId: String = "circle",
+    val avatarBorderId: String = "",
     val expressiveColors: Boolean = false
 ) {
     val name: String get() = username.trim().ifEmpty { "you" }
@@ -455,8 +457,12 @@ private fun RecapStory(
             )
         }
 
-        val heroCat = data.heroApp?.category ?: data.stats.heroCategory?.category ?: AppCategory.PRODUCTIVE
-        val heroCatColor = recapCategoryColor(heroCat)
+        val heroCategoryColor = recapCategoryColor(
+            data.stats.heroCategory?.category ?: AppCategory.PRODUCTIVE
+        )
+        val heroAppColor = recapCategoryColor(
+            data.heroApp?.category ?: data.stats.heroCategory?.category ?: AppCategory.PRODUCTIVE
+        )
 
         val targetAtmosphere = when (s.page) {
             P_HEY -> RecapStoryAtmosphere(
@@ -475,12 +481,16 @@ private fun RecapStory(
                 primary = colors.accentSecondary,
                 secondary = colors.accentTertiary
             )
-            P_CATEGORY, P_APPS, P_APP, P_OP_TOP_FIVE, P_TOP_FIVE, P_TILES -> RecapStoryAtmosphere(
-                primary = heroCatColor,
+            P_CATEGORY -> RecapStoryAtmosphere(
+                primary = heroCategoryColor,
+                secondary = colors.accent
+            )
+            P_APPS, P_APP, P_OP_TOP_FIVE, P_TOP_FIVE, P_TILES -> RecapStoryAtmosphere(
+                primary = heroAppColor,
                 secondary = colors.accent
             )
             P_PEAK -> RecapStoryAtmosphere(
-                primary = if (colors.isDark) Color(0xFFFFB74D) else Color(0xFFF57C00),
+                primary = colors.accent,
                 secondary = colors.accentSecondary
             )
             P_STREAK -> RecapStoryAtmosphere(
@@ -492,8 +502,8 @@ private fun RecapStory(
                 secondary = colors.accentTertiary
             )
             P_SHIELDED -> RecapStoryAtmosphere(
-                primary = if (colors.isDark) Color(0xFF4DD0E1) else Color(0xFF00838F),
-                secondary = colors.accent
+                primary = colors.accent,
+                secondary = colors.accentTertiary
             )
             P_PERSONA -> RecapStoryAtmosphere(
                 primary = if (colors.isDark) Color(0xFF4A684F) else Color(0xFF3F5541),
@@ -888,7 +898,15 @@ private fun StoryAvatar(s: StoryState, data: RecapStoryData) {
                 scaleY = k
                 alpha = s.avAlpha.value
             }
-            .drawBehind { drawCircle(ring, alpha = s.avRingAlpha.value) }
+            .drawWithCache {
+                val outerFrame = profileShape.createOutline(size, layoutDirection, this)
+                onDrawBehind {
+                    val frameAlpha = s.avRingAlpha.value
+                    if (frameAlpha > 0.001f) {
+                        drawOutline(outline = outerFrame, color = ring, alpha = frameAlpha)
+                    }
+                }
+            }
             .padding((AvatarBaseDp * 0.075f).dp)
             .clip(profileShape)
             .background(MaterialTheme.colorScheme.primaryContainer),
@@ -942,7 +960,8 @@ private fun StoryCard(
             time = time,
             avatarUri = data.avatarUri,
             bannerUri = data.bannerUri,
-            profileShapeId = data.profileShapeId
+            profileShapeId = data.profileShapeId,
+            avatarBorderId = data.avatarBorderId
         )
     }
 }
