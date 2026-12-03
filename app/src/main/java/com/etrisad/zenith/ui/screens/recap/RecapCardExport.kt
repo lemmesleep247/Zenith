@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,12 +36,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -57,6 +62,7 @@ import com.etrisad.zenith.ui.screens.profile.PROFILE_SHAPES
 import com.etrisad.zenith.ui.screens.profile.avatarRing
 import com.etrisad.zenith.ui.screens.profile.resolveShape
 import java.io.File
+import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -198,6 +204,14 @@ private fun RecapClassicCard(
             )
         }
 
+        ReportReceipt(
+            period = period,
+            stats = stats,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .offset(x = 40.dp, y = (-40).dp)
+        )
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -217,26 +231,56 @@ private fun RecapClassicCard(
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = if (isInProgress) {
-                            "Screen time so far, the period is still going"
+                            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.screenTimeSoFar)
                         } else {
-                            "Screen time across ${daysLabel(stats?.daysActive ?: 0)}"
+                            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.screenTimeAcross, daysLabel(stats?.daysActive ?: 0))
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = cs.onSurfaceVariant,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
+                    stats?.let { s ->
+                        val persona = resolveFocusPersona(s)
+                        val shapes = recapShapeFamily()
+                        val personaShape = shapes.getOrElse(persona.shapeIndex) { shapes.first() }
+                        Spacer(Modifier.height(6.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .aspectRatio(1f)
+                                    .clip(personaShape)
+                                    .background(cs.primaryContainer),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = persona.icon,
+                                    contentDescription = null,
+                                    tint = cs.onPrimaryContainer,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                            Column {
+                                Text(
+                                    text = persona.title,
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    color = cs.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = persona.subtitle,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = cs.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
                 }
-                Box(modifier = Modifier.width(150.dp).height(116.dp)) {
-                    ReportReceipt(
-                        period = period,
-                        periodDates = dates,
-                        stats = stats,
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .offset(x = 32.dp, y = (-34).dp)
-                    )
-                }
+
             }
 
             Spacer(Modifier.height(12.dp))
@@ -269,7 +313,7 @@ private fun RecapClassicCard(
                 }
                 Column(modifier = Modifier.weight(rightWeight)) {
                     Text(
-                        text = "Yearly",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.yearly),
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                         color = cs.onSurfaceVariant,
                         maxLines = 1,
@@ -342,6 +386,15 @@ private fun RecapStoryCard(
             )
         }
 
+        ReportReceipt(
+            period = period,
+            stats = stats,
+            maxHeight = 599.dp,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .offset(x = 40.dp, y = (-40).dp)
+        )
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -361,26 +414,56 @@ private fun RecapStoryCard(
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = if (isInProgress) {
-                            "Screen time so far, the period is still going"
+                            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.screenTimeSoFar)
                         } else {
-                            "Screen time across ${daysLabel(stats?.daysActive ?: 0)}"
+                            com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.screenTimeAcross, daysLabel(stats?.daysActive ?: 0))
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = cs.onSurfaceVariant,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
+                    stats?.let { s ->
+                        val persona = resolveFocusPersona(s)
+                        val shapes = recapShapeFamily()
+                        val personaShape = shapes.getOrElse(persona.shapeIndex) { shapes.first() }
+                        Spacer(Modifier.height(6.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .aspectRatio(1f)
+                                    .clip(personaShape)
+                                    .background(cs.primaryContainer),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = persona.icon,
+                                    contentDescription = null,
+                                    tint = cs.onPrimaryContainer,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                            Column {
+                                Text(
+                                    text = persona.title,
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    color = cs.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = persona.subtitle,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = cs.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
                 }
-                Box(modifier = Modifier.width(150.dp).height(100.dp)) {
-                    ReportReceipt(
-                        period = period,
-                        periodDates = dates,
-                        stats = stats,
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .offset(x = 20.dp, y = (-26).dp)
-                    )
-                }
+
             }
 
             Spacer(Modifier.height(10.dp))
@@ -434,7 +517,7 @@ private fun RecapStoryCard(
                 }
                 Column(modifier = Modifier.weight(rightWeight)) {
                     Text(
-                        text = "Yearly",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.yearly),
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                         color = cs.onSurfaceVariant,
                         maxLines = 1,
@@ -518,7 +601,7 @@ private fun ReportFooter(
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = "Zenith",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.General.zenith),
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontWeight = FontWeight.SemiBold
                     ),
@@ -533,67 +616,37 @@ private fun ReportFooter(
 @Composable
 private fun ReportReceipt(
     period: String,
-    periodDates: String,
     stats: RecapStats?,
+    maxHeight: Dp = 1000.dp,
     modifier: Modifier = Modifier
 ) {
     val recap = LocalRecapColors.current
-    val mono = MaterialTheme.typography.bodySmall.copy(
-        fontFamily = FontFamily.Monospace,
-        fontSize = 7.sp,
-        lineHeight = 10.sp,
-        color = recap.ink
-    )
-    val boldMono = mono.copy(fontWeight = FontWeight.Bold)
-    val dashes = "-".repeat(26)
-    Column(
-        modifier = modifier
-            .width(150.dp)
-            .graphicsLayer { rotationZ = -7f }
-            .background(recap.paper, ZigzagShape)
-            .padding(horizontal = 13.dp, vertical = 18.dp)
-    ) {
-        Text(text = dashes, style = mono, maxLines = 1, softWrap = false)
-        Text(text = "ZENITH", style = boldMono, maxLines = 1)
-        Text(
-            text = "$period recap",
-            style = mono,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Clip
-        )
-        Text(
-            text = periodDates,
-            style = mono,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Clip
-        )
-        Text(text = dashes, style = mono, maxLines = 1, softWrap = false)
-        Spacer(Modifier.height(4.dp))
-        stats?.topApps?.take(5)?.forEachIndexed { index, app ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(
-                    text = "${index + 1} ${app.appName}",
-                    style = mono,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(text = "${formatHoursDecimal(app.totalMs)}h", style = mono, maxLines = 1)
+    val density = LocalDensity.current
+    val maxWPx = with(density) { 150.dp.roundToPx() }
+    val maxHPx = with(density) { maxHeight.roundToPx() }
+    SubcomposeLayout(modifier = modifier) { constraints ->
+                val placeables = subcompose("receipt") {
+            Receipt(
+                period = period,
+                stats = stats,
+                colors = recap,
+                fitContent = true,
+                modifier = Modifier.graphicsLayer { rotationZ = -25f }
+            )
+        }.map { it.measure(Constraints()) }
+        val placeable = placeables.first()
+        val scale = minOf(
+            maxWPx.toFloat() / placeable.width.coerceAtLeast(1),
+            maxHPx.toFloat() / placeable.height.coerceAtLeast(1)
+        ).coerceAtMost(1f)
+        val scaledW = (placeable.width * scale).roundToInt().coerceAtLeast(1)
+        val scaledH = (placeable.height * scale).roundToInt().coerceAtLeast(1)
+        layout(scaledW, scaledH) {
+            placeable.placeWithLayer(0, 0) {
+                scaleX = scale
+                scaleY = scale
+                transformOrigin = TransformOrigin(0f, 0f)
             }
-        }
-        Spacer(Modifier.height(4.dp))
-        Text(text = dashes, style = mono, maxLines = 1, softWrap = false)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text("TOTAL", style = boldMono, modifier = Modifier.weight(1f))
-            Text(text = formatHoursMinutes(stats?.totalMs ?: 0L), style = boldMono)
         }
     }
 }
@@ -685,7 +738,7 @@ private fun ReportApps(
             }
             if (apps.isEmpty()) {
                 Text(
-                    text = "No app history in this period",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.noAppHistory),
                     style = MaterialTheme.typography.bodyMedium,
                     color = cs.onSurfaceVariant
                 )
@@ -741,7 +794,7 @@ private fun ReportCategories(
                         modifier = Modifier.weight(1f)
                     )
                     Text(
-                        text = "${(share.fraction * 100).roundToInt()}%",
+                        text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.sharePercent, (share.fraction * 100).roundToInt()),
                         style = MaterialTheme.typography.labelSmall,
                         color = cs.onSurfaceVariant
                     )
@@ -749,7 +802,7 @@ private fun ReportCategories(
             }
             if (categories.isEmpty()) {
                 Text(
-                    text = "No categories in this period",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.noCategories),
                     style = MaterialTheme.typography.bodyMedium,
                     color = cs.onSurfaceVariant
                 )

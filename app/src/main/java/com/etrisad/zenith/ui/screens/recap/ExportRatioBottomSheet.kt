@@ -22,13 +22,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -48,6 +51,8 @@ import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.components.ZenithButtonWeighted
 import com.etrisad.zenith.ui.components.ZenithGroupedButton
+import com.etrisad.zenith.ui.components.focus.CardGroup
+import com.etrisad.zenith.ui.components.focus.SettingsToggle
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -75,12 +80,12 @@ internal fun ExportRatioBottomSheet(
     }
 
     val previewWidth by animateDpAsState(
-        targetValue = if (isYouTubeMusic) 110.dp else 126.dp,
+        targetValue = if (isYouTubeMusic) 110.dp else 100.dp,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
         label = "previewWidth"
     )
     val previewHeight by animateDpAsState(
-        targetValue = if (isYouTubeMusic) 195.dp else 172.dp,
+        targetValue = if (isYouTubeMusic) 195.dp else 215.dp,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
         label = "previewHeight"
     )
@@ -110,7 +115,7 @@ internal fun ExportRatioBottomSheet(
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "Choose canvas export format ratio",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.exportChooseRatio),
                 style = MaterialTheme.typography.bodyMedium,
                 color = cs.onSurfaceVariant
             )
@@ -143,7 +148,7 @@ internal fun ExportRatioBottomSheet(
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = if (targetIsYt) "9:16 Story\n(750 × 1333)" else "Classic Long\n(600 × 1290)",
+                            text = if (targetIsYt) com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.exportStoryPreview) else com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.exportClassicPreview),
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                             color = cs.onSurface,
                             textAlign = TextAlign.Center
@@ -157,7 +162,7 @@ internal fun ExportRatioBottomSheet(
             ZenithGroupedButton(size = ZenithButtonSize.Large) {
                 ZenithButtonWeighted(
                     onClick = { isYouTubeMusic = true },
-                    text = "9:16 (750 × 1333)",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.exportStory),
                     type = if (isYouTubeMusic) ZenithButtonType.Filled else ZenithButtonType.Tonal,
                     selected = isYouTubeMusic,
                     size = ZenithButtonSize.Large,
@@ -166,7 +171,7 @@ internal fun ExportRatioBottomSheet(
                 )
                 ZenithButtonWeighted(
                     onClick = { isYouTubeMusic = false },
-                    text = "Classic (600 × 1290)",
+                    text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.exportClassic),
                     type = if (!isYouTubeMusic) ZenithButtonType.Filled else ZenithButtonType.Tonal,
                     selected = !isYouTubeMusic,
                     size = ZenithButtonSize.Large,
@@ -177,38 +182,74 @@ internal fun ExportRatioBottomSheet(
 
             Spacer(Modifier.height(16.dp))
 
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                if (hasBackgroundShape) {
-                    ExportOptionRow(
-                        title = "Background shapes",
-                        description = "Draw the Material shape behind the avatar",
+            val topShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+            val middleShape = RoundedCornerShape(8.dp)
+            val bottomShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 16.dp, bottomEnd = 16.dp)
+
+            data class ToggleItem(
+                val title: String,
+                val description: String,
+                val icon: androidx.compose.ui.graphics.vector.ImageVector,
+                val checked: Boolean,
+                val onChange: (Boolean) -> Unit
+            )
+
+            val toggleItems = buildList {
+                if (hasBackgroundShape) add(
+                    ToggleItem(
+                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.exportBgShapes),
+                        description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.exportBgShapesDesc),
+                        icon = Icons.Outlined.Layers,
                         checked = showBackgroundShape,
-                        onCheckedChange = { showBackgroundShape = it }
+                        onChange = { v -> showBackgroundShape = v }
+                    )
+                )
+                add(
+                    ToggleItem(
+                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.exportShapeDecor),
+                        description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.exportShapeDecorDesc),
+                        icon = Icons.Outlined.AutoAwesome,
+                        checked = showDecorShapes,
+                        onChange = { v -> showDecorShapes = v }
+                    )
+                )
+                if (hasBanner) add(
+                    ToggleItem(
+                        title = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.exportBannerColors),
+                        description = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.exportBannerColorsDesc),
+                        icon = Icons.Outlined.Palette,
+                        checked = useBannerColors,
+                        onChange = { v -> useBannerColors = v }
+                    )
+                )
+            }
+
+            toggleItems.forEachIndexed { index, item ->
+                val shape = when {
+                    toggleItems.size == 1 -> RoundedCornerShape(16.dp)
+                    index == 0 -> topShape
+                    index == toggleItems.lastIndex -> bottomShape
+                    else -> middleShape
+                }
+                CardGroup(shape = shape, containerColor = cs.surfaceContainerHigh) {
+                    SettingsToggle(
+                        title = item.title,
+                        description = item.description,
+                        checked = item.checked,
+                        onCheckedChange = item.onChange,
+                        icon = item.icon,
+                        shape = shape
                     )
                 }
-                ExportOptionRow(
-                    title = "Shape decor",
-                    description = "Draw the low opacity shapes scattered in the background",
-                    checked = showDecorShapes,
-                    onCheckedChange = { showDecorShapes = it }
-                )
-                if (hasBanner) {
-                    ExportOptionRow(
-                        title = "Banner colors",
-                        description = "Tint the card with your banner's palette",
-                        checked = useBannerColors,
-                        onCheckedChange = { useBannerColors = it }
-                    )
+                if (index < toggleItems.lastIndex) {
+                    Spacer(Modifier.height(4.dp))
                 }
             }
 
             Spacer(Modifier.height(20.dp))
 
             ZenithButton(
-                text = "Export & Share",
+                text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Recap.exportShare),
                 onClick = {
                     val options = ExportOptions(
                         isYouTubeMusicRatio = isYouTubeMusic,
@@ -226,31 +267,3 @@ internal fun ExportRatioBottomSheet(
     }
 }
 
-@Composable
-private fun ExportOptionRow(
-    title: String,
-    description: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    val cs = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = cs.onSurface
-            )
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall,
-                color = cs.onSurfaceVariant
-            )
-        }
-        Spacer(Modifier.width(12.dp))
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
-    }
-}
