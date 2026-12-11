@@ -106,7 +106,7 @@ fun SettingsCategoryScreen(
             uri?.let {
                 coroutineScope.launch {
                     try {
-                        UsageSyncManager(context, app.shieldRepository, app.userPreferencesRepository).syncUsageData()
+                        UsageSyncManager(context, app.shieldRepository, app.userPreferencesRepository).syncUsageData(force = true)
                     } catch (_: Exception) {}
 
                     BackupUtils.backupDatabase(context, it).onSuccess {
@@ -373,7 +373,8 @@ fun SettingsCategoryScreen(
                                 usageOnlyApps = usageOnlyApps,
                                 preferencesRepository = preferencesRepository,
                                 shieldRepository = app.shieldRepository,
-                                scope = coroutineScope
+                                scope = coroutineScope,
+                                context = app
                             )
                         },
                         onAccessibilityLimitedModeChange = { enabled ->
@@ -470,6 +471,7 @@ fun SettingsCategoryScreen(
                         },
                         onNavigateToFontTest = { navController.navigate(Screen.FontTest.route) },
                         onNavigateToSystemUsageDebug = { navController.navigate(Screen.SystemUsageDebug.route) },
+                        onNavigateToScreenTimeDebug = { navController.navigate(Screen.ScreenTimeDebug.route) },
                         onTriggerOnboardingPermissions = { onOpenPermissions() },
                         onResetOnboardingGuide = onResetOnboardingGuide,
                         onTriggerOnboardingStats = {
