@@ -25,6 +25,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.etrisad.zenith.i18n.LocalAppStrings
+import com.etrisad.zenith.i18n.StringKey
 import com.etrisad.zenith.ui.components.ZenithContainedLoadingIndicator
 import com.etrisad.zenith.ui.screens.settings.WhitelistAppInfo
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +42,7 @@ fun AllowedBedAppsBottomSheet(
     onSave: (Set<String>) -> Unit
 ) {
     val context = LocalContext.current
+    val strings = LocalAppStrings.current
     val pm = context.packageManager
     
     var apps by remember { mutableStateOf<List<WhitelistAppInfo>>(emptyList()) }
@@ -54,23 +57,11 @@ fun AllowedBedAppsBottomSheet(
 
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
-            val installedApps = try {
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-                    pm.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(0L))
-                } else {
-                    @Suppress("DEPRECATION")
-                    pm.getInstalledApplications(0)
-                }
-            } catch (e: Exception) {
-                emptyList()
-            }
+            val launchableApps = com.etrisad.zenith.util.InstalledAppsCache.getLaunchableApps(context)
 
-            apps = installedApps.asSequence()
-                .map {
-                    val isSystemFlag = (it.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
-                    val hasLauncher = pm.getLaunchIntentForPackage(it.packageName) != null
-                    val pkg = it.packageName
-
+            apps = launchableApps.asSequence()
+                .map { app ->
+                    val pkg = app.packageName
                     val isCoreComponent = pkg == "android" ||
                             pkg.startsWith("com.android.settings") ||
                             pkg.startsWith("com.android.systemui") ||
@@ -86,14 +77,13 @@ fun AllowedBedAppsBottomSheet(
 
                     WhitelistAppInfo(
                         packageName = pkg,
-                        appName = pm.getApplicationLabel(it).toString(),
-                        isSystemApp = isSystemFlag && (!hasLauncher || isCoreComponent),
-                        isPreinstalledApp = isSystemFlag && hasLauncher && !isCoreComponent
+                        appName = app.label,
+                        isSystemApp = app.isSystemApp && isCoreComponent,
+                        isPreinstalledApp = app.isSystemApp && !isCoreComponent
                     )
                 }
                 .filter { !it.isSystemApp }
                 .filter { it.packageName !in generalWhitelisted }
-                .sortedBy { it.appName.lowercase() }
                 .toList()
             isLoading = false
         }
@@ -128,14 +118,14 @@ fun AllowedBedAppsBottomSheet(
                         .padding(top = 24.dp)
                 ) {
                     Text(
-                        text = "Allowed Bedtime Apps",
+                        text = strings.t(StringKey.Bedtime.allowedSheetTitle),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(bottom = 16.dp)
                     )
                     Text(
-                        text = if (generalWhitelisted.isEmpty()) "Select apps that stay accessible during bedtime."
-                               else "Select apps that stay accessible during bedtime. Apps that already bypass restrictions are excluded.",
+                        text = if (generalWhitelisted.isEmpty()) strings.t(StringKey.Bedtime.allowedSheetDesc)
+                               else strings.t(StringKey.Bedtime.allowedSheetDescExcluded),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 12.dp)
@@ -149,12 +139,12 @@ fun AllowedBedAppsBottomSheet(
                                 onSearch = { },
                                 expanded = false,
                                 onExpandedChange = {},
-                                placeholder = { Text("Search apps...") },
+                                placeholder = { Text(strings.t(StringKey.Bedtime.searchApps)) },
                                 leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                                 trailingIcon = {
                                     if (searchQuery.isNotEmpty()) {
                                         IconButton(onClick = { searchQuery = "" }) {
-                                            Icon(Icons.Outlined.Close, contentDescription = "Clear search")
+                                            Icon(Icons.Outlined.Close, contentDescription = strings.t(StringKey.Bedtime.clearSearch))
                                         }
                                     }
                                 }
@@ -244,7 +234,7 @@ fun AllowedBedAppsBottomSheet(
                     .padding(24.dp),
                 containerColor = MaterialTheme.colorScheme.primary
             ) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = "Save selection")
+                Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = strings.t(StringKey.Bedtime.saveSelection))
             }
         }
     }
@@ -258,6 +248,7 @@ fun AllowedAppItem(
     modifier: Modifier = Modifier,
     onToggle: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     val scale by animateFloatAsState(
         targetValue = if (isSelected) 1f else 0.98f,
         animationSpec = spring(
@@ -290,7 +281,7 @@ fun AllowedAppItem(
                     Text(app.packageName, style = MaterialTheme.typography.bodySmall)
                     if (app.isPreinstalledApp) {
                         Text(
-                            text = "Preinstalled",
+                            text = strings.t(StringKey.Bedtime.preinstalled),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.secondary
                         )

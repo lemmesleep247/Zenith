@@ -95,10 +95,10 @@ fun ZenithHeader(
         currentRoute?.startsWith("translation_") == true ||
         currentRoute?.startsWith("app_detail") == true ||
         currentRoute?.startsWith("category_detail") == true ||
-        currentRoute == Screen.Profile.route ||
-        currentRoute == Screen.Achievements.route ||
+        currentRoute?.startsWith("profile") == true ||
+        currentRoute?.startsWith("achievements") == true ||
         currentRoute == Screen.Level.route ||
-        currentRoute == Screen.Recap.route
+        currentRoute?.startsWith("recap") == true
 
     val sideSlotWidth = 68.dp
 
@@ -106,28 +106,29 @@ fun ZenithHeader(
     val smoothedAlpha = smoothed.alpha
     val smoothedOffset = smoothed.offset
 
+    val topBgAlpha by animateFloatAsState(
+        targetValue = if (overMedia) 0.6f else 1f,
+        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+        label = "HeaderTopBgAlpha"
+    )
+    val midBgAlpha by animateFloatAsState(
+        targetValue = if (overMedia) 0.3f else 0.8f,
+        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+        label = "HeaderMidBgAlpha"
+    )
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .graphicsLayer { alpha = smoothedAlpha.value }
             .background(
-                if (overMedia) {
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
-                            MaterialTheme.colorScheme.surface.copy(alpha = 0.3f),
-                            Color.Transparent
-                        )
+                Brush.verticalGradient(
+                    colors = listOf(
+                        MaterialTheme.colorScheme.surface.copy(alpha = topBgAlpha),
+                        MaterialTheme.colorScheme.surface.copy(alpha = midBgAlpha),
+                        Color.Transparent
                     )
-                } else {
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.surface,
-                            MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
-                            Color.Transparent
-                        )
-                    )
-                }
+                )
             )
     ) {
         CenterAlignedTopAppBar(
@@ -193,10 +194,10 @@ fun ZenithHeader(
                 currentRoute == Screen.Alarm.route -> "Alarm"
                 currentRoute == Screen.Pomodoro.route -> "Pomodoro"
                 currentRoute == Screen.PausePoint.route -> "Pause Point"
-        currentRoute == Screen.Profile.route -> "Profile"
-        currentRoute == Screen.Achievements.route -> "Achievements"
-        currentRoute == Screen.Level.route -> "Level"
-                currentRoute == Screen.Recap.route -> "Recap"
+                currentRoute?.startsWith("profile") == true -> "Profile"
+                currentRoute?.startsWith("achievements") == true -> "Achievements"
+                currentRoute == Screen.Level.route -> "Level"
+                currentRoute?.startsWith("recap") == true -> "Recap"
                 currentRoute?.startsWith("pause_point_type") == true ->
                     pausePointTypeName?.ifEmpty { null } ?: "Pause Point"
                 currentRoute?.startsWith("settings_category") == true -> {

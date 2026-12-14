@@ -2,6 +2,7 @@ package com.etrisad.zenith.ui.screens.home
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -97,9 +98,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.etrisad.zenith.data.preferences.HomeQuickActionsDefaults
+import com.etrisad.zenith.i18n.AppStrings
+import com.etrisad.zenith.i18n.LocalAppStrings
+import com.etrisad.zenith.i18n.StringKey
+import com.etrisad.zenith.ui.components.AppSharedTransition
 import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithButtonType
+import com.etrisad.zenith.ui.components.appSharedBounds
+import com.etrisad.zenith.ui.components.quickActionTileSharedKey
 import com.etrisad.zenith.ui.navigation.Screen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -124,6 +131,20 @@ enum class QuickActionType(
     GRACE_PERIOD("grace_period", "Grace Period", Icons.Outlined.FreeBreakfast, Screen.GracePeriod.route),
     LOCKDOWN("lockdown", "Lockdown", Icons.Outlined.Lock, Screen.Lockdown.route),
     PAUSE_POINT("pause_point", "Pause Point", Icons.Outlined.PauseCircle, Screen.PausePoint.route);
+
+    fun label(strings: AppStrings): String = when (this) {
+        ALARM -> strings.t(StringKey.Home.qaAlarm)
+        POMODORO -> strings.t(StringKey.Home.qaPomodoro)
+        STATS -> strings.t(StringKey.Home.qaStats)
+        BEDTIME -> strings.t(StringKey.Home.qaBedtime)
+        REELS_SHIELD -> strings.t(StringKey.Home.qaReelsShield)
+        FOCUS -> strings.t(StringKey.Home.qaFocus)
+        SETTINGS -> strings.t(StringKey.Home.qaSettings)
+        EYE_CARE -> strings.t(StringKey.Home.qaEyeCare)
+        GRACE_PERIOD -> strings.t(StringKey.Home.qaGracePeriod)
+        LOCKDOWN -> strings.t(StringKey.Home.qaLockdown)
+        PAUSE_POINT -> strings.t(StringKey.Home.qaPausePoint)
+    }
 
     companion object {
         val ALL: List<QuickActionType> = entries.toList()
@@ -285,6 +306,7 @@ internal fun QuickActionsEditSheet(
     onSave: () -> Unit,
     onCancel: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     val haptic = LocalHapticFeedback.current
     val densityScale = 1f / LocalDensity.current.density.pow(0.2f)
     val available = remember(actions) { QuickActionType.ALL.filter { it.id !in actions } }
@@ -331,15 +353,15 @@ internal fun QuickActionsEditSheet(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Quick Actions",
+                    text = strings.t(StringKey.Home.quickActions),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     text = if (full) {
-                        "Row is full · remove a tile before adding another"
+                        strings.t(StringKey.Home.quickActionsFull)
                     } else {
-                        "Hold a tile and drag it onto the row · up to ${HomeQuickActionsDefaults.MAX}"
+                        strings.t(StringKey.Home.quickActionsHint, HomeQuickActionsDefaults.MAX)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = if (full) MaterialTheme.colorScheme.primary
@@ -359,7 +381,7 @@ internal fun QuickActionsEditSheet(
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Close,
-                    contentDescription = "Close editor",
+                    contentDescription = strings.t(StringKey.Home.closeEditor),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp)
                 )
@@ -453,7 +475,7 @@ internal fun QuickActionsEditSheet(
 
         if (available.isEmpty()) {
             Text(
-                text = "Every quick action is already on the row.",
+                text = strings.t(StringKey.Home.quickActionsAllAdded),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 20.dp)
@@ -467,7 +489,7 @@ internal fun QuickActionsEditSheet(
             type = ZenithButtonType.Filled,
             size = ZenithButtonSize.Large,
             fillMaxWidth = true,
-            text = "Save"
+            text = strings.t(StringKey.Home.save)
         )
     }
 }
@@ -484,6 +506,7 @@ internal fun QuickActionDragLayer(
     bedtimeStatus: BedtimeStatus,
     pomodoroStatus: PomodoroStatus
 ) {
+    val strings = LocalAppStrings.current
     val dragging = dragState.source ?: return
     val type = when (dragging) {
         is QuickActionDragSource.New -> dragging.type
@@ -555,7 +578,7 @@ internal fun QuickActionDragLayer(
             }
             Spacer(modifier = Modifier.height(6.dp * densityScale))
             Text(
-                text = type?.label ?: "Move",
+                text = type?.label(strings) ?: strings.t(StringKey.Home.move),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -573,6 +596,7 @@ internal fun HomeCustomizeMenuSheet(
     onEditTarget: () -> Unit,
     onEditQuickActions: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     fun hideThen(action: () -> Unit) {
@@ -592,7 +616,7 @@ internal fun HomeCustomizeMenuSheet(
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(bottom = 32.dp)) {
             Text(
-                text = "Customize Home",
+                text = strings.t(StringKey.Home.customizeHome),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
@@ -600,14 +624,14 @@ internal fun HomeCustomizeMenuSheet(
             Spacer(modifier = Modifier.height(8.dp))
             HomeCustomizeMenuItem(
                 icon = Icons.Outlined.Tune,
-                title = "Daily Screen Time Target",
-                subtitle = "Change the goal shown on your dashboard",
+                title = strings.t(StringKey.Home.dailyTargetTitle),
+                subtitle = strings.t(StringKey.Home.dailyTargetChangeDesc),
                 onClick = { hideThen(onEditTarget) }
             )
             HomeCustomizeMenuItem(
                 icon = Icons.Outlined.SwapVert,
-                title = "Edit Quick Actions",
-                subtitle = "Add, remove or reorder the shortcuts below",
+                title = strings.t(StringKey.Home.editQuickActions),
+                subtitle = strings.t(StringKey.Home.editQuickActionsDesc),
                 onClick = { hideThen(onEditQuickActions) }
             )
         }
@@ -669,6 +693,7 @@ internal fun QuickActionCardContent(
     densityScale: Float,
     onClick: (() -> Unit)? = null
 ) {
+    val strings = LocalAppStrings.current
     val haptic = LocalHapticFeedback.current
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -728,7 +753,7 @@ internal fun QuickActionCardContent(
     ) {
         bedtimeStatus.timeRemaining
     } else {
-        type.label
+        type.label(strings)
     }
 
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -784,7 +809,7 @@ internal fun QuickActionCardContent(
                 } else {
                     Icon(
                         imageVector = type.icon,
-                        contentDescription = type.label,
+                        contentDescription = type.label(strings),
                         modifier = Modifier.size(24.dp * densityScale),
                         tint = ringColor
                     )
@@ -831,8 +856,10 @@ internal fun QuickActionsEditRow(
     pomodoroStatus: PomodoroStatus,
     onRemove: (String) -> Unit,
     dragState: QuickActionDragState,
-    onDragEnd: () -> Unit
+    onDragEnd: () -> Unit,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null
 ) {
+    val strings = LocalAppStrings.current
     val density = LocalDensity.current
     val densityScale = 1f / density.density.pow(0.2f)
     val slotW = 82.dp * densityScale
@@ -973,10 +1000,24 @@ internal fun QuickActionsEditRow(
 
                     if (type != null) {
                         val origin = remember { mutableStateOf(Offset.Zero) }
+                        val tileKey = remember(type.id) { quickActionTileSharedKey(type.id) }
                         Box(
                             modifier = Modifier
                                 .offset(x = ringGap, y = ringGap)
                                 .size(slotW, slotH)
+                                .then(
+                                    if (dragState.source == null && animatedVisibilityScope != null) {
+                                        Modifier.appSharedBounds(
+                                            key = tileKey,
+                                            zIndexInOverlay = AppSharedTransition.Z_ICON,
+                                            alwaysActive = true,
+                                            animatedVisibilityScopeOverride = animatedVisibilityScope,
+                                            clipShape = CircleShape
+                                        )
+                                    } else {
+                                        Modifier
+                                    }
+                                )
                                 .graphicsLayer { alpha = if (dragged) 0.22f else 1f }
                                 .quickActionDragSource(
                                     dragState = dragState,
@@ -1031,7 +1072,7 @@ internal fun QuickActionsEditRow(
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.Close,
-                                    contentDescription = "Remove quick action",
+                                    contentDescription = strings.t(StringKey.Home.removeQuickAction),
                                     tint = if (canRemove) MaterialTheme.colorScheme.primary
                                     else MaterialTheme.colorScheme.outline.copy(alpha = 0.45f),
                                     modifier = Modifier.size(14.dp)

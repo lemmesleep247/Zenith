@@ -25,6 +25,7 @@ import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
 import androidx.glance.Image
 import androidx.glance.ImageProvider
+import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
@@ -54,9 +55,7 @@ class TotalScreenTimeWidget : GlanceAppWidget() {
     override val stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
 
     companion object {
-        private val bitmapCache = android.util.LruCache<String, Bitmap>(20)
-        @Volatile private var lastProvideMs = 0L
-        fun clearCache() { try { bitmapCache.evictAll() } catch (_: Exception) {} }
+        fun clearCache() { WidgetBitmapCache.clear() }
     }
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
@@ -77,7 +76,7 @@ class TotalScreenTimeWidget : GlanceAppWidget() {
                 val intent = Intent(context, MainActivity::class.java).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
                 val action = actionStartActivity(intent)
                 Box(
-                    modifier = GlanceModifier.fillMaxSize().cornerRadius(with(LocalSize.current) { minOf(width, height) / 10f }).clickable(action),
+                    modifier = GlanceModifier.fillMaxSize().clickable(action),
                     contentAlignment = Alignment.Center
                 ) {
                     TotalScreenTimeContent(
@@ -101,24 +100,26 @@ class TotalScreenTimeWidget : GlanceAppWidget() {
         val size = LocalSize.current
         val squareSize = minOf(size.width, size.height)
         val scaleFactor = squareSize.value / 100f
+        val fontScale = LocalContext.current.resources.configuration.fontScale.coerceAtLeast(1f)
+        val textScale = scaleFactor / fontScale
 
-        val contentPadding = (8 * scaleFactor).dp
-        val containerSize = (40 * scaleFactor).dp
-        val iconSize = (20 * scaleFactor).dp
+        val contentPadding = (6 * scaleFactor).dp
+        val containerSize = (36 * scaleFactor).dp
+        val iconSize = (18 * scaleFactor).dp
 
         val hours = totalMillis / 3600000
         val minutes = (totalMillis % 3600000) / 60000
         val timeText = if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m"
 
         val mainFontSize = when {
-            timeText.length >= 7 -> (16 * scaleFactor).sp
-            timeText.length == 6 -> (18 * scaleFactor).sp
-            timeText.length == 5 -> (22 * scaleFactor).sp
-            timeText.length == 4 -> (26 * scaleFactor).sp
-            else -> (30 * scaleFactor).sp
+            timeText.length >= 7 -> (14 * textScale).sp
+            timeText.length == 6 -> (16 * textScale).sp
+            timeText.length == 5 -> (19 * textScale).sp
+            timeText.length == 4 -> (21 * textScale).sp
+            else -> (22 * textScale).sp
         }
 
-        val labelFontSize = (10 * scaleFactor).sp
+        val labelFontSize = (9 * textScale).sp
 
         val backgroundColor = GlanceTheme.colors.widgetBackground
 
@@ -161,6 +162,7 @@ class TotalScreenTimeWidget : GlanceAppWidget() {
                         }
                         Text(
                             text = timeText,
+                            maxLines = 1,
                             style = TextStyle(
                                 fontSize = mainFontSize,
                                 fontWeight = FontWeight.Medium,
@@ -169,6 +171,7 @@ class TotalScreenTimeWidget : GlanceAppWidget() {
                         )
                         Text(
                             text = com.etrisad.zenith.i18n.AppStringsHolder.current.t(com.etrisad.zenith.i18n.StringKey.Widgets.today),
+                            maxLines = 1,
                             style = TextStyle(
                                 fontSize = labelFontSize,
                                 fontWeight = FontWeight.Medium,
@@ -184,17 +187,22 @@ class TotalScreenTimeWidget : GlanceAppWidget() {
     private fun createShapeBitmap(context: Context, sizeDp: Int, shape: RoundedPolygon, alpha: Int = 255): Bitmap {
         val uiMode = context.resources.configuration.uiMode
         val key = "total_${sizeDp}_${shape.hashCode()}_$uiMode"
-        bitmapCache.get(key)?.let { if (!it.isRecycled) return it }
+        WidgetBitmapCache.get(key)?.let { return it }
         val density = context.resources.displayMetrics.density
         val sizePx = (sizeDp * density).toInt().coerceAtLeast(1)
         val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val path = shape.toPath()
-        val matrix = Matrix().apply { setScale(sizePx.toFloat(), sizePx.toFloat()) }
+        val inset = 2f
+        val drawSize = (sizePx - inset * 2f).coerceAtLeast(1f)
+        val matrix = Matrix().apply {
+            setScale(drawSize, drawSize)
+            postTranslate(inset, inset)
+        }
         path.transform(matrix)
         val paint = Paint().apply { color = Color.WHITE; this.alpha = alpha; isAntiAlias = true; isFilterBitmap = true; style = Paint.Style.FILL }
         canvas.drawPath(path, paint)
-        bitmapCache.put(key, bitmap)
+        WidgetBitmapCache.put(key, bitmap)
         return bitmap
     }
 }

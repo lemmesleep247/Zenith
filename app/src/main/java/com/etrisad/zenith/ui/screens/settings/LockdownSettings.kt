@@ -1,9 +1,13 @@
 package com.etrisad.zenith.ui.screens.settings
 
+import com.etrisad.zenith.ui.components.appSharedElement
+
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -67,6 +71,7 @@ fun LockdownSettings(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
                 .padding(
                     top = innerPadding.calculateTopPadding() + 16.dp,
@@ -84,6 +89,12 @@ fun LockdownSettings(
                 Column {
                     LockdownToggleCard(
                         enabled = preferences.lockdownEnabled,
+                        switchModifier = Modifier.appSharedElement(
+                            key = com.etrisad.zenith.ui.components.featureSwitchSharedKey("lockdown"),
+                            zIndexInOverlay = com.etrisad.zenith.ui.components.AppSharedTransition.Z_HERO_CHROME,
+                            alwaysActive = true,
+                            animatedVisibilityScopeOverride = this@AnimatedVisibility
+                        ),
                         onToggle = {
                             coroutineScope.launch {
                                 preferencesRepository.setLockdownEnabled(!preferences.lockdownEnabled)
@@ -185,7 +196,15 @@ fun LockdownSettings(
 
                 Spacer(modifier = Modifier.height(16.dp))
                 ZenithButton(
-                    onClick = { showDisableSheet = true },
+                    onClick = {
+                        if (inLockdownNow) {
+                            showDisableSheet = true
+                        } else {
+                            coroutineScope.launch {
+                                preferencesRepository.setLockdownEnabled(false)
+                            }
+                        }
+                    },
                     text = "Disable Lockdown",
                     icon = Icons.Outlined.Lock,
                     type = ZenithButtonType.Text,
@@ -240,7 +259,11 @@ fun LockdownSettings(
 }
 
 @Composable
-fun LockdownToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit) {
+fun LockdownToggleCard(
+    enabled: Boolean,
+    onToggle: (Boolean) -> Unit,
+    switchModifier: Modifier = Modifier
+) {
     val containerColor by animateColorAsState(
         targetValue = if (enabled) MaterialTheme.colorScheme.primaryContainer
                       else MaterialTheme.colorScheme.surfaceContainerLow,
@@ -291,6 +314,7 @@ fun LockdownToggleCard(enabled: Boolean, onToggle: (Boolean) -> Unit) {
             Switch(
                 checked = enabled,
                 onCheckedChange = onToggle,
+                modifier = switchModifier,
                 thumbContent = {
                     val thumbSize by animateDpAsState(
                         targetValue = if (enabled) 28.dp else 24.dp,

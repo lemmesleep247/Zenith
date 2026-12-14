@@ -44,6 +44,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -270,6 +271,7 @@ class UserPreferencesRepository(private val context: Context) {
         val ACCESSIBILITY_DISABLED = booleanPreferencesKey("accessibility_disabled")
         val ACCESSIBILITY_REQUIRED = booleanPreferencesKey("accessibility_required")
         val SCREEN_TIME_TARGET = intPreferencesKey("screen_time_target")
+        val BLOCK_APPS_ON_TARGET_REACHED = booleanPreferencesKey("block_apps_on_target_reached")
         val EMERGENCY_RECHARGE_DURATION_MINUTES = intPreferencesKey("emergency_recharge_duration_minutes")
         val DELAY_APP_DURATION_SECONDS = intPreferencesKey("delay_app_duration_seconds")
         val SESSION_USAGE_OVERLAY_ENABLED = booleanPreferencesKey("session_usage_overlay_enabled")
@@ -484,6 +486,7 @@ val ACHIEVEMENT_BANNERS_SEEN = stringPreferencesKey("achievement_banners_seen")
         val POMODORO_SESSIONS_BEFORE_LONG_BREAK = intPreferencesKey("pomodoro_sessions_before_long_break")
         val POMODORO_PRESETS = stringPreferencesKey("pomodoro_presets")
         val POMODORO_RELAXED_MODE = booleanPreferencesKey("pomodoro_relaxed_mode")
+        val POMODORO_STRICT_LOCK_MODE = booleanPreferencesKey("pomodoro_strict_lock_mode")
 
         val PAUSE_POINT_ENABLED = booleanPreferencesKey("pause_point_enabled")
         val PAUSE_POINT_TASK_TYPES = stringPreferencesKey("pause_point_task_types")
@@ -537,6 +540,10 @@ val ACHIEVEMENT_BANNERS_SEEN = stringPreferencesKey("achievement_banners_seen")
         val USER_TOTAL_SAVED_MILLIS = longPreferencesKey("user_total_saved_millis")
     }
 
+    private val repoScope = kotlinx.coroutines.CoroutineScope(
+        kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO
+    )
+
     val userPreferencesFlow: Flow<UserPreferences> = combine(
         context.dataStore.data.catch { exception -> if (exception is IOException) emit(emptyPreferences()) else throw exception },
         context.runtimeDataStore.data.catch { exception -> if (exception is IOException) emit(emptyPreferences()) else throw exception }
@@ -549,6 +556,7 @@ val ACHIEVEMENT_BANNERS_SEEN = stringPreferencesKey("achievement_banners_seen")
             accessibilityDisabled = settings[PreferencesKeys.ACCESSIBILITY_DISABLED] ?: false,
             accessibilityRequired = settings[PreferencesKeys.ACCESSIBILITY_REQUIRED] ?: false,
             screenTimeTargetMinutes = settings[PreferencesKeys.SCREEN_TIME_TARGET] ?: 0,
+            blockAppsOnTargetReached = settings[PreferencesKeys.BLOCK_APPS_ON_TARGET_REACHED] ?: false,
             emergencyRechargeDurationMinutes = settings[PreferencesKeys.EMERGENCY_RECHARGE_DURATION_MINUTES] ?: 60,
             delayAppDurationSeconds = settings[PreferencesKeys.DELAY_APP_DURATION_SECONDS] ?: 30,
             sessionUsageOverlayEnabled = settings[PreferencesKeys.SESSION_USAGE_OVERLAY_ENABLED] ?: false,
@@ -838,6 +846,7 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
             pomodoroCurrentSessionNumber = runtime[RuntimeKeys.POMODORO_CURRENT_SESSION_NUMBER] ?: 1,
             pomodoroPresets = settings[PreferencesKeys.POMODORO_PRESETS] ?: "{}",
             pomodoroRelaxedMode = settings[PreferencesKeys.POMODORO_RELAXED_MODE] ?: false,
+            pomodoroStrictLockMode = settings[PreferencesKeys.POMODORO_STRICT_LOCK_MODE] ?: false,
             pomodoroCurrentStreak = runtime[RuntimeKeys.POMODORO_CURRENT_STREAK] ?: 0,
             pomodoroBestStreak = runtime[RuntimeKeys.POMODORO_BEST_STREAK] ?: 0,
             pomodoroLastStreakDate = runtime[RuntimeKeys.POMODORO_LAST_STREAK_DATE] ?: "",
@@ -861,7 +870,13 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
             pausePointCountingVariants = parseVariantList(settings[PreferencesKeys.PAUSE_POINT_COUNTING_VARIANTS]).distinct(),
             pausePointTypingVariants = parseVariantList(settings[PreferencesKeys.PAUSE_POINT_TYPING_VARIANTS]).distinct()
         )
-    }.distinctUntilChanged()
+    }
+        .distinctUntilChanged()
+        .shareIn(
+            scope = repoScope,
+            started = kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(15_000L),
+            replay = 1
+        )
     data class AppearancePrefs(
         val themeConfig: ThemeConfig = ThemeConfig.FOLLOW_SYSTEM,
         val dynamicColor: Boolean = true,
@@ -1327,6 +1342,12 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
         }
     }
 
+    suspend fun setBlockAppsOnTargetReached(enabled: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.BLOCK_APPS_ON_TARGET_REACHED] = enabled
+        }
+    }
+
     suspend fun setEmergencyRechargeDuration(minutes: Int) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.EMERGENCY_RECHARGE_DURATION_MINUTES] = minutes }
     }
@@ -1633,16 +1654,8 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
         val endM = try { prefs.bedtimeEndTime.split(":")[1].toInt() } catch(_: Exception) { 0 }
 
         val (launcherPackage, launcherApps) = withContext(Dispatchers.IO) {
-            val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-            val lPkg = try {
-                context.packageManager.resolveActivity(launcherIntent, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
-            } catch (_: Exception) { null }
-            val lApps = try {
-                context.packageManager.queryIntentActivities(
-                    Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0
-                ).map { it.activityInfo.packageName }.toSet()
-            } catch (_: Exception) { emptySet() }
-            lPkg to lApps
+            val snapshot = com.etrisad.zenith.util.UsagePackageFilter.getSnapshot(context)
+            snapshot.defaultLauncherPackage to snapshot.launcherApps
         }
 
         val excludePackages = setOfNotNull(context.packageName, launcherPackage) + prefs.whitelistedPackages + prefs.bedtimeWhitelistedPackages + prefs.excludedFromTrackingPackages + prefs.privatePackages
@@ -1925,12 +1938,29 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.GRACE_PERIOD_EDIT_LOCK_ENABLED] = enabled }
     }
 
+    private fun shiftTimeMinutes(time: String, deltaMinutes: Int): String {
+        val parts = time.split(":")
+        val totalMinutes = ((parts.getOrNull(0)?.toIntOrNull() ?: 0) * 60 +
+            (parts.getOrNull(1)?.toIntOrNull() ?: 0) + deltaMinutes)
+        val wrapped = ((totalMinutes % (24 * 60)) + (24 * 60)) % (24 * 60)
+        return String.format(java.util.Locale.US, "%02d:%02d", wrapped / 60, wrapped % 60)
+    }
+
     suspend fun setGracePeriodStartTime(time: String): Boolean {
         if (!isGracePeriodEditAllowed()) return false
-        val endTime = context.dataStore.data.first()[PreferencesKeys.GRACE_PERIOD_END_TIME] ?: "13:00"
-        if (!isGracePeriodDurationValid(time, endTime)) return false
+        val prefs = context.dataStore.data.first()
+        val prevStart = prefs[PreferencesKeys.GRACE_PERIOD_START_TIME] ?: "12:00"
+        val prevEnd = prefs[PreferencesKeys.GRACE_PERIOD_END_TIME] ?: "13:00"
+        val newEnd = if (isGracePeriodDurationValid(time, prevEnd)) {
+            prevEnd
+        } else {
+            val prevDur = getGracePeriodDurationMinutes(prevStart, prevEnd)
+                .takeIf { it in 1..GRACE_PERIOD_MAX_DURATION_MINUTES } ?: 60
+            shiftTimeMinutes(time, prevDur)
+        }
         context.dataStore.edit { preferences ->
             preferences[PreferencesKeys.GRACE_PERIOD_START_TIME] = time
+            preferences[PreferencesKeys.GRACE_PERIOD_END_TIME] = newEnd
             preferences[PreferencesKeys.GRACE_PERIOD_LAST_EDIT_TIMESTAMP] = System.currentTimeMillis()
         }
         return true
@@ -1938,9 +1968,18 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
 
     suspend fun setGracePeriodEndTime(time: String): Boolean {
         if (!isGracePeriodEditAllowed()) return false
-        val startTime = context.dataStore.data.first()[PreferencesKeys.GRACE_PERIOD_START_TIME] ?: "12:00"
-        if (!isGracePeriodDurationValid(startTime, time)) return false
+        val prefs = context.dataStore.data.first()
+        val prevStart = prefs[PreferencesKeys.GRACE_PERIOD_START_TIME] ?: "12:00"
+        val prevEnd = prefs[PreferencesKeys.GRACE_PERIOD_END_TIME] ?: "13:00"
+        val newStart = if (isGracePeriodDurationValid(prevStart, time)) {
+            prevStart
+        } else {
+            val prevDur = getGracePeriodDurationMinutes(prevStart, prevEnd)
+                .takeIf { it in 1..GRACE_PERIOD_MAX_DURATION_MINUTES } ?: 60
+            shiftTimeMinutes(time, -prevDur)
+        }
         context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.GRACE_PERIOD_START_TIME] = newStart
             preferences[PreferencesKeys.GRACE_PERIOD_END_TIME] = time
             preferences[PreferencesKeys.GRACE_PERIOD_LAST_EDIT_TIMESTAMP] = System.currentTimeMillis()
         }
@@ -2485,6 +2524,10 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.POMODORO_RELAXED_MODE] = enabled }
     }
 
+    suspend fun setPomodoroStrictLockMode(enabled: Boolean) {
+        context.dataStore.edit { preferences -> preferences[PreferencesKeys.POMODORO_STRICT_LOCK_MODE] = enabled }
+    }
+
     suspend fun recordPomodoroStreak(todayDate: String): Int {
         var result = 0
         context.runtimeDataStore.edit { preferences ->
@@ -2840,6 +2883,7 @@ data class UserPreferences(
     val accessibilityDisabled: Boolean = false,
     val accessibilityRequired: Boolean = false,
     val screenTimeTargetMinutes: Int = 0,
+    val blockAppsOnTargetReached: Boolean = false,
     val emergencyRechargeDurationMinutes: Int = 60,
     val delayAppDurationSeconds: Int = 30,
     val sessionUsageOverlayEnabled: Boolean = false,
@@ -2999,6 +3043,7 @@ data class UserPreferences(
     val pomodoroCurrentSessionNumber: Int = 1,
     val pomodoroPresets: String = "{}",
     val pomodoroRelaxedMode: Boolean = false,
+    val pomodoroStrictLockMode: Boolean = false,
     val pomodoroCurrentStreak: Int = 0,
     val pomodoroBestStreak: Int = 0,
     val pomodoroLastStreakDate: String = "",
