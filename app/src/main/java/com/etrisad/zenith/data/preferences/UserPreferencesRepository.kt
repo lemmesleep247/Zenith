@@ -20,6 +20,8 @@ import androidx.datastore.preferences.preferencesDataStoreFile
 import com.etrisad.zenith.data.local.entity.FocusType
 import com.etrisad.zenith.data.local.entity.LimitPeriod
 import com.etrisad.zenith.data.model.AlarmItem
+import com.etrisad.zenith.data.model.NeuroWakeHistoryEntry
+import com.etrisad.zenith.data.model.NeuroWakeInsightsCalculator
 import com.etrisad.zenith.data.model.AppCategory
 import com.etrisad.zenith.ui.components.pausepoint.PausePointConfig
 import com.etrisad.zenith.ui.components.pausepoint.PausePointDefaults
@@ -285,6 +287,7 @@ class UserPreferencesRepository(private val context: Context) {
         val BACKUP_INTERVAL_HOURS = intPreferencesKey("backup_interval_hours")
         val FLOATING_TAB_BAR_ENABLED = booleanPreferencesKey("floating_tab_bar_enabled")
         val SHARED_TRANSITIONS_ENABLED = booleanPreferencesKey("shared_transitions_enabled")
+        val ANIMATION_DURATION_SCALE = floatPreferencesKey("animation_duration_scale")
         val HEADER_INFO_BUTTON_ENABLED = booleanPreferencesKey("header_info_button_enabled")
         val EXPRESSIVE_COLORS = booleanPreferencesKey("expressive_colors")
         val HERO_GRADIENT_BALLS_ENABLED = booleanPreferencesKey("hero_gradient_balls_enabled")
@@ -369,6 +372,7 @@ val ACHIEVEMENT_BANNERS_SEEN = stringPreferencesKey("achievement_banners_seen")
         val HOME_QUICK_ACTIONS = stringPreferencesKey("home_quick_actions")
         val REFRESH_ON_OPEN_USAGE_STATS = booleanPreferencesKey("refresh_on_open_usage_stats")
         val CHECK_UPDATE_ON_START = booleanPreferencesKey("check_update_on_start")
+        val LAST_SEEN_VERSION_CODE = intPreferencesKey("last_seen_version_code")
         val BATTERY_STATS_RESET_ENABLED = booleanPreferencesKey("battery_stats_reset_enabled")
         val BANKING_WARNING_DISMISSED = booleanPreferencesKey("banking_warning_dismissed")
         val INTERCEPT_WARNING_DISMISSED = booleanPreferencesKey("intercept_warning_dismissed")
@@ -462,6 +466,7 @@ val ACHIEVEMENT_BANNERS_SEEN = stringPreferencesKey("achievement_banners_seen")
         val ALARM_AUTO_REPEAT_ENABLED = booleanPreferencesKey("alarm_auto_repeat_enabled")
         val ALARM_MASTER_ENABLED = booleanPreferencesKey("alarm_master_enabled")
         val ALARMS_JSON = stringPreferencesKey("alarms_json")
+        val NEURO_WAKE_HISTORY_JSON = stringPreferencesKey("neuro_wake_history_json")
 
 
         val LOCKDOWN_ENABLED = booleanPreferencesKey("lockdown_enabled")
@@ -588,6 +593,7 @@ val ACHIEVEMENT_BANNERS_SEEN = stringPreferencesKey("achievement_banners_seen")
             lastBackupTimestamp = runtime[RuntimeKeys.LAST_BACKUP_TIMESTAMP] ?: 0L,
             floatingTabBarEnabled = settings[PreferencesKeys.FLOATING_TAB_BAR_ENABLED] ?: false,
             sharedTransitionsEnabled = settings[PreferencesKeys.SHARED_TRANSITIONS_ENABLED] ?: true,
+            animationDurationScale = (settings[PreferencesKeys.ANIMATION_DURATION_SCALE] ?: 1.0f).coerceIn(0.5f, 2.0f),
             headerInfoButtonEnabled = settings[PreferencesKeys.HEADER_INFO_BUTTON_ENABLED] ?: true,
             expressiveColors = settings[PreferencesKeys.EXPRESSIVE_COLORS] ?: false,
             heroGradientBallsEnabled = settings[PreferencesKeys.HERO_GRADIENT_BALLS_ENABLED] ?: false,
@@ -714,6 +720,7 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
                 ?: HomeQuickActionsDefaults.DEFAULT_ORDER,
             refreshOnOpenUsageStats = settings[PreferencesKeys.REFRESH_ON_OPEN_USAGE_STATS] ?: false,
             checkUpdateOnStart = settings[PreferencesKeys.CHECK_UPDATE_ON_START] ?: false,
+            lastSeenVersionCode = settings[PreferencesKeys.LAST_SEEN_VERSION_CODE] ?: 0,
             batteryStatsResetEnabled = settings[PreferencesKeys.BATTERY_STATS_RESET_ENABLED] ?: false,
             bankingWarningDismissed = settings[PreferencesKeys.BANKING_WARNING_DISMISSED] ?: false,
             interceptWarningDismissed = settings[PreferencesKeys.INTERCEPT_WARNING_DISMISSED] ?: false,
@@ -819,6 +826,7 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
             alarmAutoRepeatEnabled = settings[PreferencesKeys.ALARM_AUTO_REPEAT_ENABLED] ?: true,
             alarmMasterEnabled = settings[PreferencesKeys.ALARM_MASTER_ENABLED] ?: false,
             alarmsJson = settings[PreferencesKeys.ALARMS_JSON] ?: "[]",
+            neuroWakeHistoryJson = settings[PreferencesKeys.NEURO_WAKE_HISTORY_JSON] ?: "[]",
             streakRecoveryPerformed = runtime[RuntimeKeys.STREAK_RECOVERY_PERFORMED] ?: false,
             lockdownEnabled = settings[PreferencesKeys.LOCKDOWN_ENABLED] ?: false,
             lockdownStartTime = settings[PreferencesKeys.LOCKDOWN_START_TIME] ?: "22:00",
@@ -918,7 +926,11 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
         val alarmMasterEnabled: Boolean = false,
         val alarmAutoRepeatEnabled: Boolean = true,
         val pausePointQrCodeCount: Int = 0,
-        val pausePointNfcTagCount: Int = 0
+        val pausePointNfcTagCount: Int = 0,
+        val bedtimeEnabled: Boolean = false,
+        val bedtimeStartTime: String = "22:00",
+        val bedtimeEndTime: String = "07:00",
+        val neuroWakeHistoryJson: String = "[]"
     )
 
     val alarmPrefsFlow: Flow<AlarmPrefs> = userPreferencesFlow.map {
@@ -929,7 +941,11 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
             pausePointQrCodeCount = it.pausePointQrCodes.count { code -> code.trim().isNotEmpty() },
             pausePointNfcTagCount = it.pausePointNfcTagIds.count { id ->
                 com.etrisad.zenith.ui.components.pausepoint.PausePointEngine.normalizeNfcId(id).isNotEmpty()
-            }
+            },
+            bedtimeEnabled = it.bedtimeEnabled,
+            bedtimeStartTime = it.bedtimeStartTime,
+            bedtimeEndTime = it.bedtimeEndTime,
+            neuroWakeHistoryJson = it.neuroWakeHistoryJson
         )
     }.distinctUntilChanged()
 
@@ -941,6 +957,9 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
 
     private val alarmsAdapter: com.squareup.moshi.JsonAdapter<List<AlarmItem>> by lazy {
         moshi.adapter(com.squareup.moshi.Types.newParameterizedType(List::class.java, AlarmItem::class.java))
+    }
+    private val neuroHistoryAdapter: com.squareup.moshi.JsonAdapter<List<NeuroWakeHistoryEntry>> by lazy {
+        moshi.adapter(com.squareup.moshi.Types.newParameterizedType(List::class.java, NeuroWakeHistoryEntry::class.java))
     }
     private val stringListAdapter: com.squareup.moshi.JsonAdapter<List<String>> by lazy {
         moshi.adapter(com.squareup.moshi.Types.newParameterizedType(List::class.java, String::class.java))
@@ -996,6 +1015,27 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
             alarmsAdapter.toJson(alarms)
         } catch (_: Exception) {
             "[]"
+        }
+    }
+
+    fun parseNeuroWakeHistory(json: String?): List<NeuroWakeHistoryEntry> {
+        if (json.isNullOrBlank()) return emptyList()
+        return try {
+            neuroHistoryAdapter.fromJson(json) ?: emptyList()
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    suspend fun recordNeuroWakeSession(entry: NeuroWakeHistoryEntry) {
+        context.dataStore.edit { preferences ->
+            val current = parseNeuroWakeHistory(preferences[PreferencesKeys.NEURO_WAKE_HISTORY_JSON])
+            val updated = NeuroWakeInsightsCalculator.appendAndTrim(current, entry)
+            preferences[PreferencesKeys.NEURO_WAKE_HISTORY_JSON] = try {
+                neuroHistoryAdapter.toJson(updated)
+            } catch (_: Exception) {
+                "[]"
+            }
         }
     }
 
@@ -1808,6 +1848,11 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.SHARED_TRANSITIONS_ENABLED] = enabled }
     }
 
+    suspend fun setAnimationDurationScale(scale: Float) {
+        val clamped = scale.coerceIn(0.5f, 2.0f)
+        context.dataStore.edit { preferences -> preferences[PreferencesKeys.ANIMATION_DURATION_SCALE] = clamped }
+    }
+
     suspend fun setHeaderInfoButtonEnabled(enabled: Boolean) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.HEADER_INFO_BUTTON_ENABLED] = enabled }
     }
@@ -2206,6 +2251,12 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
 
     suspend fun setRefreshOnOpenUsageStats(enabled: Boolean) {
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.REFRESH_ON_OPEN_USAGE_STATS] = enabled }
+    }
+
+    suspend fun setLastSeenVersionCode(versionCode: Int) {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.LAST_SEEN_VERSION_CODE] = versionCode
+        }
     }
 
     suspend fun setCheckUpdateOnStart(enabled: Boolean) {
@@ -2913,6 +2964,7 @@ data class UserPreferences(
     val lastBackupTimestamp: Long = 0L,
     val floatingTabBarEnabled: Boolean = false,
     val sharedTransitionsEnabled: Boolean = true,
+    val animationDurationScale: Float = 1.0f,
     val headerInfoButtonEnabled: Boolean = true,
     val expressiveColors: Boolean = false,
     val heroGradientBallsEnabled: Boolean = false,
@@ -3008,6 +3060,7 @@ data class UserPreferences(
     val homeQuickActions: List<String> = HomeQuickActionsDefaults.DEFAULT_ORDER,
     val refreshOnOpenUsageStats: Boolean = false,
     val checkUpdateOnStart: Boolean = false,
+    val lastSeenVersionCode: Int = 0,
     val batteryStatsResetEnabled: Boolean = false,
     val showCurrentEvent: Boolean = false,
     val dailyRecapEnabled: Boolean = true,
@@ -3094,6 +3147,7 @@ data class UserPreferences(
     val alarmAutoRepeatEnabled: Boolean = true,
     val alarmMasterEnabled: Boolean = false,
     val alarmsJson: String = "[]",
+    val neuroWakeHistoryJson: String = "[]",
 
 ) {
     val pausePointConfig: PausePointConfig

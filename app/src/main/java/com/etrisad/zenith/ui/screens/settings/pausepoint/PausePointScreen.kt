@@ -20,11 +20,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.activity.compose.BackHandler
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.PauseCircle
-import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -38,9 +33,12 @@ import com.etrisad.zenith.ui.components.AppSharedTransition
 import com.etrisad.zenith.ui.components.ZenithButton
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithButtonType
+import com.etrisad.zenith.ui.components.SharedScreenContainer
 import com.etrisad.zenith.ui.components.appSharedBounds
 import com.etrisad.zenith.ui.components.appSharedElement
+import com.etrisad.zenith.ui.components.featureContainerSharedKey
 import com.etrisad.zenith.ui.components.featureSwitchSharedKey
+import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize
 import com.etrisad.zenith.ui.components.pausePointContainerSharedKey
 import com.etrisad.zenith.ui.components.pausePointDescSharedKey
 import com.etrisad.zenith.ui.components.pausePointIconSharedKey
@@ -48,6 +46,9 @@ import com.etrisad.zenith.ui.components.pausePointTitleSharedKey
 import com.etrisad.zenith.ui.components.pausepoint.PausePointTaskType
 import com.etrisad.zenith.ui.screens.settings.PreferenceCategory
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -57,7 +58,8 @@ fun PausePointScreen(
     preferencesRepository: UserPreferencesRepository,
     onTaskTypeClick: (PausePointTaskType) -> Unit = {},
     onBack: () -> Unit = {},
-    backInterceptor: MutableState<() -> Boolean> = remember { mutableStateOf({ false }) }
+    backInterceptor: MutableState<() -> Boolean> = remember { mutableStateOf({ false }) },
+    sharedOrigin: String? = null
 ) {
     val coroutineScope = rememberCoroutineScope()
     val isSingleType = preferences.pausePointTaskTypes.size == 1
@@ -113,8 +115,8 @@ fun PausePointScreen(
                     color = MaterialTheme.colorScheme.errorContainer
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Outlined.WarningAmber,
+                        ZenithIcon(
+                            symbol = ZenithIcons.WarningAmber,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(32.dp)
@@ -169,9 +171,15 @@ fun PausePointScreen(
         }
     }
 
+    val sharedKey = remember(sharedOrigin) {
+        featureContainerSharedKey("pause_point", sharedOrigin)
+    }
+
+    SharedScreenContainer(key = sharedKey) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .sharedSkipToLookaheadSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp)
             .padding(
@@ -257,6 +265,7 @@ fun PausePointScreen(
             }
         }
     }
+    }
 }
 
 @Composable
@@ -292,8 +301,8 @@ private fun PausePointToggleCard(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.PauseCircle,
+                ZenithIcon(
+                    symbol = ZenithIcons.PauseCircle,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.size(20.dp)
@@ -341,8 +350,8 @@ private fun PausePointToggleCard(
                             },
                             label = "switch_icon_anim"
                         ) { isChecked ->
-                            Icon(
-                                imageVector = if (isChecked) Icons.Filled.Check else Icons.Filled.Close,
+                            ZenithIcon(
+                                symbol = if (isChecked) ZenithIcons.Check else ZenithIcons.Close,
                                 contentDescription = null,
                                 modifier = Modifier.size(if (isChecked) 18.dp else 16.dp),
                                 tint = iconColor
@@ -377,7 +386,7 @@ private fun SettingsToggleWithNavigation(
     summary: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: MaterialSymbol,
     shape: androidx.compose.ui.graphics.Shape,
     onClick: () -> Unit
 ) {
@@ -421,8 +430,8 @@ private fun SettingsToggleWithNavigation(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = icon,
+                ZenithIcon(
+                    symbol = icon,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.size(20.dp)
@@ -505,8 +514,8 @@ private fun SettingsToggleWithNavigation(
                             },
                             label = "switch_icon_anim"
                         ) { isChecked ->
-                            Icon(
-                                imageVector = if (isChecked) Icons.Filled.Check else Icons.Filled.Close,
+                            ZenithIcon(
+                                symbol = if (isChecked) ZenithIcons.Check else ZenithIcons.Close,
                                 contentDescription = null,
                                 modifier = Modifier.size(if (isChecked) 18.dp else 16.dp),
                                 tint = iconColor

@@ -22,13 +22,11 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.outlined.*
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.HorizontalDivider
@@ -60,6 +58,9 @@ import com.etrisad.zenith.ui.components.ZenithGroupedButton
 import com.etrisad.zenith.ui.components.focus.CardGroup
 import com.etrisad.zenith.ui.components.focus.SettingsToggle
 import kotlinx.coroutines.launch
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -111,6 +112,7 @@ internal fun ExportRatioBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
                 .navigationBarsPadding()
                 .padding(bottom = 24.dp),
@@ -152,8 +154,8 @@ internal fun ExportRatioBottomSheet(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Image,
+                            ZenithIcon(
+                                symbol = ZenithIcons.Image,
                                 contentDescription = null,
                                 tint = cs.primary,
                                 modifier = Modifier.size(28.dp)
@@ -202,7 +204,7 @@ internal fun ExportRatioBottomSheet(
             data class ToggleItem(
                 val title: String,
                 val description: String,
-                val icon: androidx.compose.ui.graphics.vector.ImageVector,
+                val icon: MaterialSymbol,
                 val checked: Boolean,
                 val onChange: (Boolean) -> Unit
             )
@@ -212,7 +214,7 @@ internal fun ExportRatioBottomSheet(
                     ToggleItem(
                         title = "Background shapes",
                         description = "Draw the Material shape behind the avatar",
-                        icon = Icons.Outlined.Layers,
+                        icon = ZenithIcons.Layers,
                         checked = showBackgroundShape,
                         onChange = { v -> showBackgroundShape = v }
                     )
@@ -221,7 +223,7 @@ internal fun ExportRatioBottomSheet(
                     ToggleItem(
                         title = "Shape decor",
                         description = "Draw the low opacity shapes scattered in the background",
-                        icon = Icons.Outlined.AutoAwesome,
+                        icon = ZenithIcons.AutoAwesome,
                         checked = showDecorShapes,
                         onChange = { v -> showDecorShapes = v }
                     )
@@ -230,7 +232,7 @@ internal fun ExportRatioBottomSheet(
                     ToggleItem(
                         title = "Banner colors",
                         description = "Tint the card with your banner's palette",
-                        icon = Icons.Outlined.Palette,
+                        icon = ZenithIcons.Palette,
                         checked = useBannerColors,
                         onChange = { v -> useBannerColors = v }
                     )

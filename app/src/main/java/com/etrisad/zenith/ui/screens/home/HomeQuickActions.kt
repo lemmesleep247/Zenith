@@ -41,24 +41,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Alarm
-import androidx.compose.material.icons.outlined.Bedtime
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.FreeBreakfast
-import androidx.compose.material.icons.outlined.Insights
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.PauseCircle
-import androidx.compose.material.icons.outlined.RemoveRedEye
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material.icons.outlined.SwapVert
-import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -85,7 +70,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
@@ -107,30 +91,34 @@ import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.components.appSharedBounds
 import com.etrisad.zenith.ui.components.quickActionTileSharedKey
+import com.etrisad.zenith.ui.components.focus.CardGroup
 import com.etrisad.zenith.ui.navigation.Screen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.pow
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 enum class QuickActionType(
     val id: String,
     val label: String,
-    val icon: ImageVector,
+    val icon: MaterialSymbol,
     val route: String? = null
 ) {
-    ALARM("alarm", "Alarm", Icons.Outlined.Alarm),
-    POMODORO("pomodoro", "Pomodoro", Icons.Outlined.Timer),
-    STATS("stats", "Stats", Icons.Outlined.Insights),
-    BEDTIME("bedtime", "Bedtime", Icons.Outlined.Bedtime),
+    ALARM("alarm", "Alarm", ZenithIcons.Alarm),
+    POMODORO("pomodoro", "Pomodoro", ZenithIcons.Timer),
+    STATS("stats", "Stats", ZenithIcons.Insights),
+    BEDTIME("bedtime", "Bedtime", ZenithIcons.Bedtime),
     REELS_SHIELD(
-        "reels_shield", "Reels Shield", Icons.Outlined.SwapVert,
-        Screen.ReelsShield.route
+        "reels_shield", "Reels Shield", ZenithIcons.SwapVert,
+        Screen.ReelsShield.createRoute(AppSharedTransition.ORIGIN_HOME_QUICK_ACTION)
     ),
-    FOCUS("focus", "Focus", Icons.Outlined.Shield, Screen.Focus.route),
-    SETTINGS("settings", "Settings", Icons.Outlined.Settings, Screen.Settings.route),
-    EYE_CARE("eye_care", "Eye Care", Icons.Outlined.RemoveRedEye, Screen.EyeCare.route),
-    GRACE_PERIOD("grace_period", "Grace Period", Icons.Outlined.FreeBreakfast, Screen.GracePeriod.route),
-    LOCKDOWN("lockdown", "Lockdown", Icons.Outlined.Lock, Screen.Lockdown.route),
-    PAUSE_POINT("pause_point", "Pause Point", Icons.Outlined.PauseCircle, Screen.PausePoint.route);
+    FOCUS("focus", "Focus", ZenithIcons.Shield, Screen.Focus.route),
+    SETTINGS("settings", "Settings", ZenithIcons.Settings, Screen.Settings.route),
+    EYE_CARE("eye_care", "Eye Care", ZenithIcons.RemoveRedEye, Screen.EyeCare.createRoute(AppSharedTransition.ORIGIN_HOME_QUICK_ACTION)),
+    GRACE_PERIOD("grace_period", "Grace Period", ZenithIcons.FreeBreakfast, Screen.GracePeriod.createRoute(AppSharedTransition.ORIGIN_HOME_QUICK_ACTION)),
+    LOCKDOWN("lockdown", "Lockdown", ZenithIcons.Lock, Screen.Lockdown.createRoute(AppSharedTransition.ORIGIN_HOME_QUICK_ACTION)),
+    PAUSE_POINT("pause_point", "Pause Point", ZenithIcons.PauseCircle, Screen.PausePoint.createRoute(AppSharedTransition.ORIGIN_HOME_QUICK_ACTION));
 
     fun label(strings: AppStrings): String = when (this) {
         ALARM -> strings.t(StringKey.Home.qaAlarm)
@@ -379,8 +367,8 @@ internal fun QuickActionsEditSheet(
                     },
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.Close,
+                ZenithIcon(
+                    symbol = ZenithIcons.Close,
                     contentDescription = strings.t(StringKey.Home.closeEditor),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp)
@@ -567,8 +555,8 @@ internal fun QuickActionDragLayer(
             ) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     if (type != null) {
-                        Icon(
-                            imageVector = type.icon,
+                        ZenithIcon(
+                            symbol = type.icon,
                             contentDescription = null,
                             modifier = Modifier.size(24.dp * densityScale),
                             tint = MaterialTheme.colorScheme.primary
@@ -591,7 +579,6 @@ internal fun QuickActionDragLayer(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun HomeCustomizeMenuSheet(
-    expressiveColors: Boolean,
     onDismiss: () -> Unit,
     onEditTarget: () -> Unit,
     onEditQuickActions: () -> Unit
@@ -608,39 +595,48 @@ internal fun HomeCustomizeMenuSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = if (expressiveColors) {
-            MaterialTheme.colorScheme.surfaceContainerHighest
-        } else {
-            MaterialTheme.colorScheme.surface
-        }
+        containerColor = MaterialTheme.colorScheme.surface
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(bottom = 32.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 32.dp)
+        ) {
             Text(
                 text = strings.t(StringKey.Home.customizeHome),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
             )
             Spacer(modifier = Modifier.height(8.dp))
-            HomeCustomizeMenuItem(
-                icon = Icons.Outlined.Tune,
-                title = strings.t(StringKey.Home.dailyTargetTitle),
-                subtitle = strings.t(StringKey.Home.dailyTargetChangeDesc),
-                onClick = { hideThen(onEditTarget) }
-            )
-            HomeCustomizeMenuItem(
-                icon = Icons.Outlined.SwapVert,
-                title = strings.t(StringKey.Home.editQuickActions),
-                subtitle = strings.t(StringKey.Home.editQuickActionsDesc),
-                onClick = { hideThen(onEditQuickActions) }
-            )
+            val topShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+            val bottomShape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 28.dp, bottomEnd = 28.dp)
+            val containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+            CardGroup(shape = topShape, containerColor = containerColor) {
+                HomeCustomizeMenuItem(
+                    icon = ZenithIcons.Tune,
+                    title = strings.t(StringKey.Home.dailyTargetTitle),
+                    subtitle = strings.t(StringKey.Home.dailyTargetChangeDesc),
+                    onClick = { hideThen(onEditTarget) }
+                )
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            CardGroup(shape = bottomShape, containerColor = containerColor) {
+                HomeCustomizeMenuItem(
+                    icon = ZenithIcons.SwapVert,
+                    title = strings.t(StringKey.Home.editQuickActions),
+                    subtitle = strings.t(StringKey.Home.editQuickActionsDesc),
+                    onClick = { hideThen(onEditQuickActions) }
+                )
+            }
         }
     }
 }
 
 @Composable
 private fun HomeCustomizeMenuItem(
-    icon: ImageVector,
+    icon: MaterialSymbol,
     title: String,
     subtitle: String,
     onClick: () -> Unit
@@ -649,29 +645,29 @@ private fun HomeCustomizeMenuItem(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 14.dp),
+            .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
                 .size(40.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                .background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = icon,
+            ZenithIcon(
+                symbol = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.size(20.dp)
             )
         }
-        Spacer(modifier = Modifier.width(14.dp))
+        Spacer(modifier = Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
@@ -691,6 +687,7 @@ internal fun QuickActionCardContent(
     bedtimeStatus: BedtimeStatus?,
     pomodoroStatus: PomodoroStatus?,
     densityScale: Float,
+    pillModifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null
 ) {
     val strings = LocalAppStrings.current
@@ -757,62 +754,64 @@ internal fun QuickActionCardContent(
     }
 
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Surface(
-            modifier = Modifier
-                .width(82.dp * densityScale)
-                .height(60.dp * densityScale)
-                .graphicsLayer {
-                    scaleX = scale.value
-                    scaleY = scale.value
-                }
-                .clip(CircleShape)
-                .then(
-                    if (onClick != null) {
-                        Modifier.clickable(
-                            interactionSource = interactionSource,
-                            indication = ripple(color = MaterialTheme.colorScheme.primary)
-                        ) {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            if (!launching) {
-                                launching = true
-                                coroutineScope.launch {
-                                    // Hold the compressed state for a beat before
-                                    // the destination slides in.
-                                    delay(80)
-                                    try {
-                                        onClick()
-                                    } finally {
-                                        launching = false
+        Box(modifier = pillModifier) {
+            Surface(
+                modifier = Modifier
+                    .width(82.dp * densityScale)
+                    .height(60.dp * densityScale)
+                    .graphicsLayer {
+                        scaleX = scale.value
+                        scaleY = scale.value
+                    }
+                    .clip(CircleShape)
+                    .then(
+                        if (onClick != null) {
+                            Modifier.clickable(
+                                interactionSource = interactionSource,
+                                indication = ripple(color = MaterialTheme.colorScheme.primary)
+                            ) {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                if (!launching) {
+                                    launching = true
+                                    coroutineScope.launch {
+                                        // Hold the compressed state for a beat before
+                                        // the destination slides in.
+                                        delay(80)
+                                        try {
+                                            onClick()
+                                        } finally {
+                                            launching = false
+                                        }
                                     }
                                 }
                             }
+                        } else {
+                            Modifier
                         }
+                    ),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                tonalElevation = 1.dp
+            ) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    if (progress != null) {
+                        CircularWavyProgressIndicator(
+                            progress = { progress },
+                            modifier = Modifier.size(32.dp * densityScale),
+                            color = ringColor,
+                            trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
+                            stroke = Stroke(width = with(LocalDensity.current) { 3.dp.toPx() } * densityScale),
+                            trackStroke = Stroke(width = with(LocalDensity.current) { 3.dp.toPx() } * densityScale),
+                            wavelength = 8.dp * densityScale
+                        )
                     } else {
-                        Modifier
+                        ZenithIcon(
+                            symbol = type.icon,
+                            contentDescription = type.label(strings),
+                            modifier = Modifier.size(24.dp * densityScale),
+                            tint = ringColor
+                        )
                     }
-                ),
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            tonalElevation = 1.dp
-        ) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                if (progress != null) {
-                    CircularWavyProgressIndicator(
-                        progress = { progress },
-                        modifier = Modifier.size(32.dp * densityScale),
-                        color = ringColor,
-                        trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
-                        stroke = Stroke(width = with(LocalDensity.current) { 3.dp.toPx() } * densityScale),
-                        trackStroke = Stroke(width = with(LocalDensity.current) { 3.dp.toPx() } * densityScale),
-                        wavelength = 8.dp * densityScale
-                    )
-                } else {
-                    Icon(
-                        imageVector = type.icon,
-                        contentDescription = type.label(strings),
-                        modifier = Modifier.size(24.dp * densityScale),
-                        tint = ringColor
-                    )
                 }
             }
         }
@@ -1012,7 +1011,7 @@ internal fun QuickActionsEditRow(
                                             zIndexInOverlay = AppSharedTransition.Z_ICON,
                                             alwaysActive = true,
                                             animatedVisibilityScopeOverride = animatedVisibilityScope,
-                                            clipShape = CircleShape
+                                            clipShape = RoundedCornerShape(30.dp)
                                         )
                                     } else {
                                         Modifier
@@ -1070,8 +1069,8 @@ internal fun QuickActionsEditRow(
                                     ),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Close,
+                                ZenithIcon(
+                                    symbol = ZenithIcons.Close,
                                     contentDescription = strings.t(StringKey.Home.removeQuickAction),
                                     tint = if (canRemove) MaterialTheme.colorScheme.primary
                                     else MaterialTheme.colorScheme.outline.copy(alpha = 0.45f),

@@ -9,8 +9,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -52,6 +50,8 @@ import com.etrisad.zenith.util.BackupUtils
 import com.etrisad.zenith.worker.BackupManager
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 private val guideSettingsAnchorIds: List<String> = guideChapters
     .flatMap { it.steps }
@@ -82,6 +82,8 @@ fun SettingsCategoryScreen(
 
     var showGoalTestSheet by remember { mutableStateOf(false) }
     var showUpdateSheet by remember { mutableStateOf(false) }
+    var showWhatsNewSheet by remember { mutableStateOf(false) }
+    var whatsNewRelease by remember { mutableStateOf<GitHubRelease?>(null) }
     var showRestoreSheet by remember { mutableStateOf(false) }
     var showDbLogSheet by remember { mutableStateOf(false) }
     var showOverlayLogSheet by remember { mutableStateOf(false) }
@@ -295,7 +297,7 @@ fun SettingsCategoryScreen(
                         onSessionUsageOverlaySizeChange = { size -> coroutineScope.launch { preferencesRepository.setSessionUsageOverlaySize(size) } },
                         onSessionUsageOverlayOpacityChange = { opacity -> coroutineScope.launch { preferencesRepository.setSessionUsageOverlayOpacity(opacity) } },
                         onUsageGlimpseEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setUsageGlimpseEnabled(enabled) } },
-                        onNavigateToEyeCare = { navController.navigate(Screen.EyeCare.route) },
+                        onNavigateToEyeCare = { navController.navigate(Screen.EyeCare.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
                         onMindfulGatewayEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setMindfulGatewayEnabled(enabled) } },
                         onMindfulGatewayDefaultsSave = { maxUses, refreshMinutes, maxEmergencyUses, remindersEnabled, strictModeEnabled, pausePointEnabled, endOverlayEnabled, autoQuitEnabled ->
                             coroutineScope.launch {
@@ -322,17 +324,17 @@ fun SettingsCategoryScreen(
                         onIncentiveLockEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setIncentiveLockEnabled(enabled) } },
                         onIncentiveLockDisableRequest = { coroutineScope.launch { preferencesRepository.setIncentiveLockDisableRequestTimestamp(System.currentTimeMillis()) } },
                         onIncentiveLockCancelDisableRequest = { coroutineScope.launch { preferencesRepository.setIncentiveLockDisableRequestTimestamp(0L) } },
-                        onNavigateToGracePeriod = { navController.navigate(Screen.GracePeriod.route) },
+                        onNavigateToGracePeriod = { navController.navigate(Screen.GracePeriod.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
                         onWebsiteAutoTrackingEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setWebsiteAutoTrackingEnabled(enabled) } },
                         onWebsiteBlockerBlockAdultChange = { enabled -> coroutineScope.launch { preferencesRepository.setWebsiteBlockerBlockAdult(enabled) } },
                         onWebsiteBlockerKeywordsChange = { keywords -> coroutineScope.launch { preferencesRepository.setWebsiteBlockerKeywords(keywords) } },
-                        onNavigateToLockdown = { navController.navigate(Screen.Lockdown.route) },
-                        onNavigateToTamperProtection = { navController.navigate(Screen.TamperProtection.route) },
-                        onNavigateToPomodoro = { navController.navigate(Screen.Pomodoro.route) },
-                        onNavigateToPausePoint = { navController.navigate(Screen.PausePoint.route) },
-                        onNavigateToReelsShield = { navController.navigate(Screen.ReelsShield.route) },
-                        onNavigateToRedirectShield = { navController.navigate(Screen.RedirectShield.route) },
-                        onNavigateToAppCategories = { navController.navigate(Screen.AppCategories.route) },
+                        onNavigateToLockdown = { navController.navigate(Screen.Lockdown.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
+                        onNavigateToTamperProtection = { navController.navigate(Screen.TamperProtection.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
+                        onNavigateToPomodoro = { navController.navigate(Screen.Pomodoro.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
+                        onNavigateToPausePoint = { navController.navigate(Screen.PausePoint.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
+                        onNavigateToReelsShield = { navController.navigate(Screen.ReelsShield.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
+                        onNavigateToRedirectShield = { navController.navigate(Screen.RedirectShield.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
+                        onNavigateToAppCategories = { navController.navigate(Screen.AppCategories.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
                         onEditCategories = { showCategorySettingsSheet = true },
                         goalCount = goalCount
                     )
@@ -345,14 +347,15 @@ fun SettingsCategoryScreen(
                         onFloatingTabBarEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setFloatingTabBarEnabled(enabled) } },
                         onHeaderInfoButtonEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setHeaderInfoButtonEnabled(enabled) } },
                         onSharedTransitionsEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setSharedTransitionsEnabled(enabled) } },
+                        onAnimationDurationScaleChange = { scale -> coroutineScope.launch { preferencesRepository.setAnimationDurationScale(scale) } },
                         onRecapDurationUseDaysHoursChange = { enabled -> coroutineScope.launch { preferencesRepository.setRecapDurationUseDaysHours(enabled) } },
                         onHeroGradientBallsChange = { enabled -> coroutineScope.launch { preferencesRepository.setHeroGradientBallsEnabled(enabled) } },
                         onHeroBallsIdleAnimationChange = { enabled -> coroutineScope.launch { preferencesRepository.setHeroBallsIdleAnimationEnabled(enabled) } },
                         onHeroAmbientGlowScaleChange = { scale -> coroutineScope.launch { preferencesRepository.setHeroAmbientGlowScale(scale) } },
-                        onNavigateToGSFlexCustomizer = { navController.navigate(Screen.GSFlexCustomizer.route) },
-                        onNavigateToOverlayAppearance = { navController.navigate(Screen.OverlayAppearance.route) },
+                        onNavigateToGSFlexCustomizer = { navController.navigate(Screen.GSFlexCustomizer.createRoute(AppSharedTransition.ORIGIN_SETTINGS_APPEARANCE)) },
+                        onNavigateToOverlayAppearance = { navController.navigate(Screen.OverlayAppearance.createRoute(AppSharedTransition.ORIGIN_SETTINGS_APPEARANCE)) },
                         activeLanguageTag = preferences.activeLanguageTag,
-                        onNavigateToLanguageSettings = { navController.navigate(Screen.LanguageSettings.route) }
+                        onNavigateToLanguageSettings = { navController.navigate(Screen.LanguageSettings.createRoute(AppSharedTransition.ORIGIN_SETTINGS_APPEARANCE)) }
                     )
                     "data management" -> DataManagementSettings(
                         preferences = preferences,
@@ -490,6 +493,18 @@ fun SettingsCategoryScreen(
                                     showUpdateSheet = true
                                 } else {
                                     Toast.makeText(context, "Failed to fetch latest release", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        },
+                        onTestWhatsNewSheet = {
+                            coroutineScope.launch {
+                                val release = updateManager.fetchReleaseForVersion(com.etrisad.zenith.BuildConfig.VERSION_NAME)
+                                    ?: updateManager.fetchLatestRelease()
+                                if (release != null) {
+                                    whatsNewRelease = release
+                                    showWhatsNewSheet = true
+                                } else {
+                                    Toast.makeText(context, "Failed to fetch release notes", Toast.LENGTH_SHORT).show()
                                 }
                             }
                         },
@@ -635,7 +650,7 @@ fun SettingsCategoryScreen(
                         bottom = innerPadding.calculateBottomPadding() + 24.dp,
                         end = 24.dp
                     ),
-                icon = { Icon(Icons.Outlined.Check, contentDescription = null) },
+                icon = { ZenithIcon(ZenithIcons.Check, contentDescription = null) },
                 text = { Text("Apply Settings") },
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -646,6 +661,22 @@ fun SettingsCategoryScreen(
             com.etrisad.zenith.ui.components.AppGoalTestBottomSheet(
                 focusViewModel = focusViewModel,
                 onDismiss = { showGoalTestSheet = false }
+            )
+        }
+
+        if (showWhatsNewSheet && whatsNewRelease != null) {
+            val isDarkWhatsNew = when (preferences.themeConfig) {
+                com.etrisad.zenith.data.preferences.ThemeConfig.FOLLOW_SYSTEM -> androidx.compose.foundation.isSystemInDarkTheme()
+                com.etrisad.zenith.data.preferences.ThemeConfig.LIGHT -> false
+                com.etrisad.zenith.data.preferences.ThemeConfig.DARK -> true
+            }
+            com.etrisad.zenith.ui.components.UpdateBottomSheet(
+                release = whatsNewRelease!!,
+                useExpressiveColors = preferences.expressiveColors,
+                isDark = isDarkWhatsNew,
+                isWhatsNew = true,
+                onDismiss = { showWhatsNewSheet = false },
+                onUpdate = {}
             )
         }
 

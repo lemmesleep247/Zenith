@@ -1,6 +1,9 @@
 package com.etrisad.zenith.ui.screens.bedtime
 
+import com.etrisad.zenith.ui.components.SharedScreenContainer
 import com.etrisad.zenith.ui.components.appSharedElement
+import com.etrisad.zenith.ui.components.featureContainerSharedKey
+import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
@@ -16,12 +19,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bedtime
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.WbSunny
-import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -70,12 +67,16 @@ import kotlinx.coroutines.withContext
 import java.time.Duration
 import java.time.LocalTime
 import java.util.Locale
+import com.etrisad.zenith.ui.icons.MaterialSymbol
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun BedtimeScreen(
     viewModel: BedtimeViewModel,
-    innerPadding: PaddingValues
+    innerPadding: PaddingValues,
+    sharedOrigin: String? = null
 ) {
     val preferences by viewModel.userPreferences.collectAsState()
     val uiState by viewModel.uiState.collectAsState()
@@ -145,10 +146,17 @@ fun BedtimeScreen(
         label = "containerColor"
     )
 
+    val sharedKey = remember(sharedOrigin) {
+        featureContainerSharedKey("bedtime", sharedOrigin)
+    }
+
+    SharedScreenContainer(key = sharedKey) { isExiting ->
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
+            .sharedSkipToLookaheadSize()
             .padding(horizontal = 16.dp),
+        userScrollEnabled = !isExiting,
         horizontalAlignment = Alignment.CenterHorizontally,
         contentPadding = PaddingValues(
             top = innerPadding.calculateTopPadding() + 16.dp,
@@ -288,8 +296,8 @@ fun BedtimeScreen(
                                     .padding(horizontal = 16.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.History,
+                                ZenithIcon(
+                                    symbol = ZenithIcons.History,
                                     contentDescription = null,
                                     modifier = Modifier.size(16.dp),
                                     tint = MaterialTheme.colorScheme.tertiary
@@ -304,8 +312,8 @@ fun BedtimeScreen(
                                 )
                                 ZenithToggleButtonGroup(
                                     options = listOf(
-                                        ZenithToggleOption(text = strings.t(StringKey.Bedtime.usage), icon = Icons.Outlined.Sort),
-                                        ZenithToggleOption(text = strings.t(StringKey.Bedtime.recent), icon = Icons.Outlined.Schedule)
+                                        ZenithToggleOption(text = strings.t(StringKey.Bedtime.usage), icon = ZenithIcons.Sort),
+                                        ZenithToggleOption(text = strings.t(StringKey.Bedtime.recent), icon = ZenithIcons.Schedule)
                                     ),
                                     selectedIndices = setOf(if (hourlySortType == HourlySortType.USAGE_TIME) 0 else 1),
                                     onToggle = { index ->
@@ -376,8 +384,8 @@ fun BedtimeScreen(
                                                 fontWeight = FontWeight.Bold,
                                                 color = MaterialTheme.colorScheme.tertiary
                                             )
-                                            Icon(
-                                                imageVector = if (isWebsiteExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                                            ZenithIcon(
+                                                symbol = if (isWebsiteExpanded) ZenithIcons.ExpandLess else ZenithIcons.ExpandMore,
                                                 contentDescription = null,
                                                 modifier = Modifier.size(20.dp).padding(start = 4.dp),
                                                 tint = MaterialTheme.colorScheme.tertiary
@@ -392,8 +400,8 @@ fun BedtimeScreen(
                                                 .background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.1f)),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.Language,
+                                            ZenithIcon(
+                                                symbol = ZenithIcons.Language,
                                                 contentDescription = null,
                                                 modifier = Modifier.size(24.dp),
                                                 tint = MaterialTheme.colorScheme.tertiary
@@ -468,8 +476,8 @@ fun BedtimeScreen(
                                                 fontWeight = FontWeight.Bold,
                                                 color = MaterialTheme.colorScheme.tertiary
                                             )
-                                            Icon(
-                                                imageVector = if (isOtherHourAppsExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                                            ZenithIcon(
+                                                symbol = if (isOtherHourAppsExpanded) ZenithIcons.ExpandLess else ZenithIcons.ExpandMore,
                                                 contentDescription = null,
                                                 modifier = Modifier.size(20.dp).padding(start = 4.dp),
                                                 tint = MaterialTheme.colorScheme.tertiary
@@ -484,8 +492,8 @@ fun BedtimeScreen(
                                                 .background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.1f)),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.Android,
+                                            ZenithIcon(
+                                                symbol = ZenithIcons.Android,
                                                 contentDescription = null,
                                                 modifier = Modifier.size(24.dp),
                                                 tint = MaterialTheme.colorScheme.tertiary
@@ -591,7 +599,7 @@ fun BedtimeScreen(
             item(key = "feature_notification") {
                 Column(modifier = Modifier.animateItem()) {
                     FeatureCard(
-                        icon = Icons.Outlined.NotificationsActive,
+                        icon = ZenithIcons.NotificationsActive,
                         title = strings.t(StringKey.Bedtime.windDownNotification),
                         subtitle = strings.t(StringKey.Bedtime.windDownNotificationDesc),
                         enabled = preferences.bedtimeNotificationEnabled,
@@ -606,7 +614,7 @@ fun BedtimeScreen(
             item(key = "feature_dnd") {
                 Column(modifier = Modifier.animateItem()) {
                     FeatureCard(
-                        icon = Icons.Outlined.DoNotDisturbOn,
+                        icon = ZenithIcons.DoNotDisturbOn,
                         title = strings.t(StringKey.Bedtime.dnd),
                         subtitle = strings.t(StringKey.Bedtime.dndDesc),
                         enabled = preferences.bedtimeDndEnabled,
@@ -631,7 +639,7 @@ fun BedtimeScreen(
             item(key = "feature_wind_down") {
                 Column(modifier = Modifier.animateItem()) {
                     FeatureCard(
-                        icon = Icons.Outlined.Block,
+                        icon = ZenithIcons.Block,
                         title = strings.t(StringKey.Bedtime.windDownRestrictions),
                         subtitle = strings.t(StringKey.Bedtime.windDownRestrictionsDesc),
                         enabled = preferences.bedtimeWindDownEnabled,
@@ -642,6 +650,7 @@ fun BedtimeScreen(
                 }
             }
         }
+    }
     }
 
     if (showAppPicker) {
@@ -799,8 +808,8 @@ fun BedtimeStatusProgress(
         )
         
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(
-                imageVector = if (isBedtime) Icons.Default.Bedtime else Icons.Default.WbSunny,
+            ZenithIcon(
+                symbol = if (isBedtime) ZenithIcons.Bedtime else ZenithIcons.WbSunny,
                 contentDescription = null,
                 tint = if (isBedtime) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.secondary,
                 modifier = Modifier
@@ -850,8 +859,8 @@ fun BedtimeHourlyUsageChart(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Outlined.Schedule,
+                    ZenithIcon(
+                        symbol = ZenithIcons.Schedule,
                         contentDescription = null,
                         tint = accentColor,
                         modifier = Modifier.size(20.dp)
@@ -992,8 +1001,8 @@ fun BedtimeEfficiencyCard(
                         .background(statusColor.copy(alpha = 0.1f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = if (isGoalMet) Icons.Outlined.CheckCircle else Icons.Outlined.Warning,
+                    ZenithIcon(
+                        symbol = if (isGoalMet) ZenithIcons.CheckCircle else ZenithIcons.Warning,
                         contentDescription = null,
                         tint = statusColor,
                         modifier = Modifier.size(20.dp)
@@ -1147,8 +1156,8 @@ fun BedtimeToggleCard(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.Bedtime,
+                ZenithIcon(
+                    symbol = ZenithIcons.Bedtime,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.size(20.dp)
@@ -1201,8 +1210,8 @@ fun BedtimeToggleCard(
                             },
                             label = "switch_icon_anim"
                         ) { isChecked ->
-                            Icon(
-                                imageVector = if (isChecked) Icons.Filled.Check else Icons.Filled.Close,
+                            ZenithIcon(
+                                symbol = if (isChecked) ZenithIcons.Check else ZenithIcons.Close,
                                 contentDescription = null,
                                 modifier = Modifier.size(if (isChecked) 18.dp else 16.dp),
                                 tint = iconColor
@@ -1243,8 +1252,8 @@ fun TimeSelectionRow(
                             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            Icons.Outlined.Schedule, 
+                        ZenithIcon(
+                            ZenithIcons.Schedule, 
                             null, 
                             modifier = Modifier.size(16.dp),
                             tint = MaterialTheme.colorScheme.primary
@@ -1285,8 +1294,8 @@ fun TimeSelectionRow(
                             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            Icons.Outlined.Alarm, 
+                        ZenithIcon(
+                            ZenithIcons.Alarm, 
                             null, 
                             modifier = Modifier.size(16.dp),
                             tint = MaterialTheme.colorScheme.primary
@@ -1335,8 +1344,8 @@ fun DaysSelectionCard(
                         .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        Icons.Outlined.CalendarToday, 
+                    ZenithIcon(
+                        ZenithIcons.CalendarToday, 
                         null, 
                         modifier = Modifier.size(20.dp),
                         tint = MaterialTheme.colorScheme.onPrimaryContainer
@@ -1547,8 +1556,8 @@ fun UsageItem(
                                 .background(MaterialTheme.colorScheme.surfaceVariant),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = if (isWebsite) Icons.Outlined.Language else Icons.Outlined.Android,
+                            ZenithIcon(
+                                symbol = if (isWebsite) ZenithIcons.Language else ZenithIcons.Android,
                                 contentDescription = null,
                                 modifier = Modifier.size(24.dp)
                             )
@@ -1587,15 +1596,15 @@ fun AllowedAppsCard(
                     .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Outlined.Apps, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(20.dp))
+                ZenithIcon(ZenithIcons.Apps, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(20.dp))
             }
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = strings.t(StringKey.Bedtime.allowedApps), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(text = strings.t(StringKey.Bedtime.allowedAppsSummary, allowedCount), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Icon(
-                imageVector = Icons.Outlined.ChevronRight,
+            ZenithIcon(
+                symbol = ZenithIcons.ChevronRight,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
             )
@@ -1605,7 +1614,7 @@ fun AllowedAppsCard(
 
 @Composable
 fun FeatureCard(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: MaterialSymbol,
     title: String,
     subtitle: String,
     enabled: Boolean,
@@ -1628,7 +1637,7 @@ fun FeatureCard(
                     .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(20.dp))
+                ZenithIcon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(20.dp))
             }
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -1668,8 +1677,8 @@ fun FeatureCard(
                             },
                             label = "switch_icon_anim"
                         ) { isChecked ->
-                            Icon(
-                                imageVector = if (isChecked) Icons.Filled.Check else Icons.Filled.Close,
+                            ZenithIcon(
+                                symbol = if (isChecked) ZenithIcons.Check else ZenithIcons.Close,
                                 contentDescription = null,
                                 modifier = Modifier.size(if (isChecked) 18.dp else 16.dp),
                                 tint = iconColor

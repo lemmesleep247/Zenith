@@ -14,14 +14,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowForward
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.FormatListBulleted
-import androidx.compose.material.icons.outlined.WarningAmber
-import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.*
@@ -42,6 +34,7 @@ import com.etrisad.zenith.i18n.TranslationScreenGroup
 import com.etrisad.zenith.i18n.TranslationScreens
 import com.etrisad.zenith.i18n.TranslationValidator
 import com.etrisad.zenith.ui.components.GroupPosition
+import com.etrisad.zenith.ui.components.SharedScreenContainer
 import com.etrisad.zenith.ui.components.ZenithButtonSize
 import com.etrisad.zenith.ui.components.ZenithButtonType
 import com.etrisad.zenith.ui.components.ZenithButtonWeighted
@@ -49,7 +42,11 @@ import com.etrisad.zenith.ui.components.ZenithGroupedButton
 import com.etrisad.zenith.ui.components.ZenithScrollableToggleGroup
 import com.etrisad.zenith.ui.components.ZenithSearchBar
 import com.etrisad.zenith.ui.components.ZenithToggleOption
+import com.etrisad.zenith.ui.components.sharedSkipToLookaheadSize
+import com.etrisad.zenith.ui.components.translationLocaleContainerSharedKey
 import com.etrisad.zenith.ui.screens.home.GroupedCard
+import com.etrisad.zenith.ui.icons.ZenithIcon
+import com.etrisad.zenith.ui.icons.ZenithIcons
 
 private enum class StatusFilter { ALL, MISSING, TRANSLATED, INVALID }
 
@@ -124,8 +121,16 @@ fun TranslationStringListScreen(
         }
     }
 
+    val localeSharedKey = remember(locale) {
+        translationLocaleContainerSharedKey(locale)
+    }
+
+    SharedScreenContainer(key = localeSharedKey) { isExiting ->
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .sharedSkipToLookaheadSize(),
+        userScrollEnabled = !isExiting,
         contentPadding = PaddingValues(
             start = 16.dp,
             end = 16.dp,
@@ -240,10 +245,10 @@ fun TranslationStringListScreen(
                             StatusFilter.INVALID -> strings.t(StringKey.Language.filterInvalid)
                         },
                         icon = when (option) {
-                            StatusFilter.ALL -> Icons.Outlined.FormatListBulleted
-                            StatusFilter.MISSING -> Icons.Outlined.ErrorOutline
-                            StatusFilter.TRANSLATED -> Icons.Outlined.CheckCircle
-                            StatusFilter.INVALID -> Icons.Outlined.WarningAmber
+                            StatusFilter.ALL -> ZenithIcons.FormatListBulleted
+                            StatusFilter.MISSING -> ZenithIcons.ErrorOutline
+                            StatusFilter.TRANSLATED -> ZenithIcons.CheckCircle
+                            StatusFilter.INVALID -> ZenithIcons.WarningAmber
                         }
                     )
                 },
@@ -324,8 +329,8 @@ fun TranslationStringListScreen(
                                         .background(accent.copy(alpha = 0.1f)),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(
-                                        imageVector = TranslationScreens.iconFor(group.id),
+                                    ZenithIcon(
+                                        symbol = TranslationScreens.iconFor(group.id),
                                         contentDescription = null,
                                         modifier = Modifier.size(20.dp),
                                         tint = accent
@@ -354,11 +359,11 @@ fun TranslationStringListScreen(
                                         fontWeight = FontWeight.Bold,
                                         color = accent
                                     )
-                                    Icon(
-                                        imageVector = if (isExpanded) {
-                                            Icons.Outlined.ExpandLess
+                                    ZenithIcon(
+                                        symbol = if (isExpanded) {
+                                            ZenithIcons.ExpandLess
                                         } else {
-                                            Icons.Outlined.ExpandMore
+                                            ZenithIcons.ExpandMore
                                         },
                                         contentDescription = null,
                                         modifier = Modifier
@@ -420,6 +425,7 @@ fun TranslationStringListScreen(
                 )
             }
         }
+    }
     }
 
     if (showZenMode) {
@@ -501,11 +507,11 @@ private fun TranslationStringCard(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            Icon(
-                imageVector = when (status) {
-                    RowStatus.TRANSLATED -> Icons.Outlined.CheckCircle
-                    RowStatus.INVALID -> Icons.Outlined.ErrorOutline
-                    RowStatus.MISSING -> Icons.AutoMirrored.Outlined.ArrowForward
+            ZenithIcon(
+                symbol = when (status) {
+                    RowStatus.TRANSLATED -> ZenithIcons.CheckCircle
+                    RowStatus.INVALID -> ZenithIcons.ErrorOutline
+                    RowStatus.MISSING -> ZenithIcons.ArrowForward
                 },
                 contentDescription = null,
                 modifier = Modifier
