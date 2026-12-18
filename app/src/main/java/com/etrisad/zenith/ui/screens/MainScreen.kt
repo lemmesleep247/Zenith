@@ -610,8 +610,8 @@ fun MainScreen(
         val onboardingDone = preferences.onboardingStatsCompleted &&
             (!com.etrisad.zenith.BuildConfig.SHOW_UPDATES || preferences.onboardingUpdateCompleted)
         if (!onboardingDone) return@LaunchedEffect
-        if (lastSeen >= currentVersionCode || lastSeen == 0) {
-            // Fresh install or downgrade: remember current version without showing the sheet.
+        if (lastSeen >= currentVersionCode || lastSeen == 0 || !com.etrisad.zenith.BuildConfig.SHOW_UPDATES) {
+            // Fresh install, downgrade, or offline store flavor: remember current version without network fetch.
             whatsNewChecked = true
             userPreferencesRepository.setLastSeenVersionCode(currentVersionCode)
             return@LaunchedEffect
@@ -1214,7 +1214,14 @@ fun MainScreen(
                                                 modifier = sharedSwitchMod,
                                                 onCheckedChange = {
                                                     scope.launch {
-                                                        userPreferencesRepository.setReelsShieldEnabled(!preferences.reelsShieldEnabled)
+                                                        val newEnabled = !preferences.reelsShieldEnabled
+                                                        userPreferencesRepository.setReelsShieldEnabled(newEnabled)
+                                                        if (newEnabled) {
+                                                            com.etrisad.zenith.service.AppUsageMonitorService.startMonitorService(
+                                                                context,
+                                                                fromForeground = true
+                                                            )
+                                                        }
                                                     }
                                                 }
                                             )
