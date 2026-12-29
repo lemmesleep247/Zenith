@@ -49,7 +49,7 @@ fun ShieldSettingsBottomSheet(
     usageToday: Long,
     existingShield: ShieldEntity?,
     onDismiss: () -> Unit,
-    onSave: (Int, Int, Boolean, Boolean, Boolean, Boolean, Boolean, Int, Int, Boolean, LimitPeriod, Set<Int>) -> Unit
+    onSave: (Int, Int, Boolean, Boolean, Boolean, Boolean, Boolean, Boolean, Int, Int, Boolean, LimitPeriod, Set<Int>) -> Unit
 ) {
     val configuration = LocalConfiguration.current
     val context = LocalContext.current
@@ -91,6 +91,7 @@ fun ShieldSettingsBottomSheet(
         itemCount = maxEmergencyItemCount,
         index = initialMaxEmergency
     )
+    var sessionPromptEnabled by remember { mutableStateOf(existingShield?.isSessionPromptEnabled ?: true) }
     var remindersEnabled by remember { mutableStateOf(existingShield?.isRemindersEnabled ?: true) }
     var strictModeEnabled by remember { mutableStateOf(existingShield?.isStrictModeEnabled ?: false) }
     var autoQuitEnabled by remember { mutableStateOf(existingShield?.isAutoQuitEnabled ?: false) }
@@ -268,6 +269,7 @@ fun ShieldSettingsBottomSheet(
                                             .fillMaxWidth()
                                             .height(76.dp),
                                         parentContainerColor = containerColor,
+                                        showContainer = false,
                                         fieldAccessibilityDescription = { index ->
                                             if (index == 1) "$index hour" else "$index hours"
                                         }
@@ -298,6 +300,7 @@ fun ShieldSettingsBottomSheet(
                                             .fillMaxWidth()
                                             .height(76.dp),
                                         parentContainerColor = containerColor,
+                                        showContainer = false,
                                         fieldAccessibilityDescription = { index ->
                                             if (index == 1) "$index minute" else "$index minutes"
                                         }
@@ -371,7 +374,7 @@ fun ShieldSettingsBottomSheet(
 
                 PreferenceCategory(title = "Limits")
 
-                CardGroup(shape = topShape, containerColor = containerColor) {
+                CardGroup(shape = topShape, containerColor = containerColor, enabled = sessionPromptEnabled) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -408,6 +411,7 @@ fun ShieldSettingsBottomSheet(
                             state = maxUsesState,
                             contentDescription = "Select daily opening limit between 0 and ${maxUsesItemCount - 1}",
                             modifier = Modifier.size(width = 68.dp, height = 60.dp),
+                            enabled = sessionPromptEnabled,
                             parentContainerColor = containerColor,
                             compact = true,
                             fieldAccessibilityDescription = { index ->
@@ -419,7 +423,7 @@ fun ShieldSettingsBottomSheet(
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                CardGroup(shape = middleShape, containerColor = containerColor) {
+                CardGroup(shape = middleShape, containerColor = containerColor, enabled = sessionPromptEnabled) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -456,7 +460,8 @@ fun ShieldSettingsBottomSheet(
                             options = refreshOptions,
                             selectedOption = refreshPeriodMinutes,
                             onOptionSelected = { refreshPeriodMinutes = it },
-                            width = 160.dp
+                            width = 160.dp,
+                            enabled = sessionPromptEnabled
                         )
                     }
                 }
@@ -515,12 +520,25 @@ fun ShieldSettingsBottomSheet(
 
                 CardGroup(shape = topShape, containerColor = containerColor) {
                     SettingsToggle(
+                        title = "Session Prompt",
+                        description = "Ask for session duration on open. Turn off for a basic time limit",
+                        checked = sessionPromptEnabled,
+                        onCheckedChange = { sessionPromptEnabled = it },
+                        icon = ZenithIcons.HourglassTop,
+                        shape = topShape
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                CardGroup(shape = middleShape, containerColor = containerColor) {
+                    SettingsToggle(
                         title = "Show Reminders",
                         description = "Get notified before limit is reached",
                         checked = remindersEnabled,
                         onCheckedChange = { remindersEnabled = it },
                         icon = ZenithIcons.NotificationsActive,
-                        shape = topShape
+                        shape = middleShape
                     )
                 }
 
@@ -617,7 +635,7 @@ fun ShieldSettingsBottomSheet(
 
             val canSave = remember(
                 existingShield, isPreventEdit, currentLimit, currentMaxUses, currentMaxEmergency,
-                remindersEnabled, strictModeEnabled, pausePointEnabled, autoQuitEnabled, endOverlayEnabled,
+                sessionPromptEnabled, remindersEnabled, strictModeEnabled, pausePointEnabled, autoQuitEnabled, endOverlayEnabled,
                 isDelayAppEnabled, refreshPeriodMinutes, selectedPeriod, activeDays
             ) {
                 if (existingShield == null) {
@@ -631,6 +649,10 @@ fun ShieldSettingsBottomSheet(
 
                     val emergencyDecreased = currentMaxEmergency < existingShield.maxEmergencyUses
                     val emergencyIncreased = currentMaxEmergency > existingShield.maxEmergencyUses
+
+                    val sessionPromptChanged = sessionPromptEnabled != existingShield.isSessionPromptEnabled
+                    val sessionPromptEnabledNew = !existingShield.isSessionPromptEnabled && sessionPromptEnabled
+                    val sessionPromptDisabled = existingShield.isSessionPromptEnabled && !sessionPromptEnabled
 
                     val remindersEnabledNew = !existingShield.isRemindersEnabled && remindersEnabled
                     val strictEnabled = !existingShield.isStrictModeEnabled && strictModeEnabled
@@ -656,12 +678,12 @@ fun ShieldSettingsBottomSheet(
                     val daysChanged = activeDays != existingShield.activeDays
 
                     val hasPositiveChange = limitDecreased || usesDecreased || emergencyDecreased ||
-                            strictEnabled || autoQuitEnabledNew || pausePointEnabledNew || endOverlayDisabled || delayEnabledNew || remindersEnabledNew || daysChanged
+                            sessionPromptEnabledNew || strictEnabled || autoQuitEnabledNew || pausePointEnabledNew || endOverlayDisabled || delayEnabledNew || remindersEnabledNew || daysChanged
 
                     val hasNegativeChange = limitIncreased || usesIncreased || emergencyIncreased ||
-                            strictDisabled || autoQuitDisabled || endOverlayEnabledNew || pausePointDisabled || delayDisabled || (!remindersEnabledNew && remindersChanged)
+                            sessionPromptDisabled || strictDisabled || autoQuitDisabled || endOverlayEnabledNew || pausePointDisabled || delayDisabled || (!remindersEnabledNew && remindersChanged)
 
-                    val hasAnyChange = hasPositiveChange || hasNegativeChange || remindersChanged || pausePointChanged || endOverlayChanged || refreshChanged || periodChanged || daysChanged
+                    val hasAnyChange = hasPositiveChange || hasNegativeChange || sessionPromptChanged || remindersChanged || pausePointChanged || endOverlayChanged || refreshChanged || periodChanged || daysChanged
 
                     if (isPreventEdit) {
                         hasPositiveChange && !hasNegativeChange
@@ -737,6 +759,7 @@ fun ShieldSettingsBottomSheet(
                             onSave(
                                 currentLimit,
                                 currentMaxEmergency,
+                                sessionPromptEnabled,
                                 remindersEnabled,
                                 strictModeEnabled,
                                 pausePointEnabled,
