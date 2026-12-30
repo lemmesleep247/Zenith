@@ -24,7 +24,6 @@ import com.etrisad.zenith.ui.viewmodel.HomeViewModel
 import com.etrisad.zenith.ui.viewmodel.HomeViewModelFactory
 
 import com.etrisad.zenith.service.DailyUsageWorker
-import android.os.Build
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.lifecycle.Lifecycle
@@ -60,15 +59,6 @@ class MainActivity : ComponentActivity() {
             DailyUsageWorker.schedule(applicationContext)
         }
 
-        lifecycleScope.launch {
-            val prefs = userPreferencesRepository.userPreferencesFlow.first()
-            val shouldBeDynamic = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-            
-            if (prefs.dynamicColor != shouldBeDynamic) {
-                userPreferencesRepository.setDynamicColor(shouldBeDynamic)
-            }
-        }
-        
         val homeViewModelFactory = HomeViewModelFactory(applicationContext, shieldRepository, userPreferencesRepository)
         val homeViewModel = ViewModelProvider(this, homeViewModelFactory)[HomeViewModel::class.java]
 
@@ -94,12 +84,26 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
+            val cachedPrefs = androidx.compose.runtime.remember {
+                com.etrisad.zenith.service.SharedMonitoringState.currentPreferences
+            }
             val appearance by userPreferencesRepository.appearanceFlow.collectAsState(
-                initial = com.etrisad.zenith.data.preferences.UserPreferencesRepository.AppearancePrefs()
+                initial = cachedPrefs?.let {
+                    com.etrisad.zenith.data.preferences.UserPreferencesRepository.AppearancePrefs(
+                        themeConfig = it.themeConfig,
+                        dynamicColor = it.dynamicColor,
+                        fontOption = it.fontOption,
+                        expressiveColors = it.expressiveColors,
+                        heroGradientBallsEnabled = it.heroGradientBallsEnabled,
+                        heroBallsIdleAnimationEnabled = it.heroBallsIdleAnimationEnabled,
+                        heroAmbientGlowScale = it.heroAmbientGlowScale,
+                        gsFlexSettings = it.gsFlexSettings
+                    )
+                } ?: com.etrisad.zenith.data.preferences.UserPreferencesRepository.AppearancePrefs()
             )
 
             val translationPrefs by userPreferencesRepository.userPreferencesFlow.collectAsState(
-                initial = com.etrisad.zenith.data.preferences.UserPreferences()
+                initial = cachedPrefs ?: com.etrisad.zenith.data.preferences.UserPreferences()
             )
             val translationCatalogs by app.translationRepository.catalogs.collectAsState()
             val appStrings = androidx.compose.runtime.remember(
@@ -163,7 +167,7 @@ class MainActivity : ComponentActivity() {
         val tag = AppLocaleSync.pendingSystemSelection(this) ?: return
         lifecycleScope.launch {
             val current = repository.userPreferencesFlow.first().activeLanguageTag
-            if (current != tag) {
+            if (AppLocaleSync.canonicalTag(current) != AppLocaleSync.canonicalTag(tag)) {
                 repository.setActiveLanguageTag(tag)
             }
         }

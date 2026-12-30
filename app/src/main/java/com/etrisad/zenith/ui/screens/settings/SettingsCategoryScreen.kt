@@ -289,15 +289,8 @@ fun SettingsCategoryScreen(
                 )
         ) {
             when (category.lowercase()) {
-                "features" -> FeaturesSettings(
+                "protection", "features" -> ProtectionSettings(
                         preferences = preferences,
-                        onTotalUsagePillEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setTotalUsagePillEnabled(enabled) } },
-                        onForegroundNotificationStatusModeChange = { mode -> coroutineScope.launch { preferencesRepository.setForegroundNotificationStatusMode(mode) } },
-                        onSessionUsageOverlayEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setSessionUsageOverlayEnabled(enabled) } },
-                        onSessionUsageOverlaySizeChange = { size -> coroutineScope.launch { preferencesRepository.setSessionUsageOverlaySize(size) } },
-                        onSessionUsageOverlayOpacityChange = { opacity -> coroutineScope.launch { preferencesRepository.setSessionUsageOverlayOpacity(opacity) } },
-                        onUsageGlimpseEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setUsageGlimpseEnabled(enabled) } },
-                        onNavigateToEyeCare = { navController.navigate(Screen.EyeCare.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
                         onMindfulGatewayEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setMindfulGatewayEnabled(enabled) } },
                         onMindfulGatewayDefaultsSave = { maxUses, refreshMinutes, maxEmergencyUses, remindersEnabled, strictModeEnabled, pausePointEnabled, endOverlayEnabled, autoQuitEnabled ->
                             coroutineScope.launch {
@@ -313,30 +306,52 @@ fun SettingsCategoryScreen(
                                 )
                             }
                         },
+                        onMindfulGatewayExcludedPackagesChange = { pkgs ->
+                            val newlyExcluded = pkgs - SharedMonitoringState.mindfulGatewayExcludedPackages
+                            SharedMonitoringState.mindfulGatewayExcludedPackages = pkgs
+                            if (newlyExcluded.isNotEmpty()) {
+                                app.shieldRepository.clearMindfulGatewayStates(newlyExcluded)
+                            }
+                            coroutineScope.launch {
+                                preferencesRepository.setMindfulGatewayExcludedPackages(pkgs)
+                            }
+                        },
                         onEarlyKickEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setEarlyKickEnabled(enabled) } },
-                        onInterceptAudioFocusEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setInterceptAudioFocusEnabled(enabled) } },
-                        onBatteryStatsResetEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setBatteryStatsResetEnabled(enabled) } },
-                        onShowCurrentEventEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setShowCurrentEvent(enabled) } },
-                        onDailyRecapEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setDailyRecapEnabled(enabled) } },
-                        onWeeklyInsightEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setWeeklyInsightEnabled(enabled) } },
-                        onTrendMilestoneEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setTrendMilestoneEnabled(enabled) } },
-                        onRecapNotificationEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setRecapNotificationEnabled(enabled) } },
                         onIncentiveLockEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setIncentiveLockEnabled(enabled) } },
                         onIncentiveLockDisableRequest = { coroutineScope.launch { preferencesRepository.setIncentiveLockDisableRequestTimestamp(System.currentTimeMillis()) } },
                         onIncentiveLockCancelDisableRequest = { coroutineScope.launch { preferencesRepository.setIncentiveLockDisableRequestTimestamp(0L) } },
-                        onNavigateToGracePeriod = { navController.navigate(Screen.GracePeriod.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
-                        onWebsiteAutoTrackingEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setWebsiteAutoTrackingEnabled(enabled) } },
                         onWebsiteBlockerBlockAdultChange = { enabled -> coroutineScope.launch { preferencesRepository.setWebsiteBlockerBlockAdult(enabled) } },
                         onWebsiteBlockerKeywordsChange = { keywords -> coroutineScope.launch { preferencesRepository.setWebsiteBlockerKeywords(keywords) } },
-                        onNavigateToLockdown = { navController.navigate(Screen.Lockdown.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
-                        onNavigateToTamperProtection = { navController.navigate(Screen.TamperProtection.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
-                        onNavigateToPomodoro = { navController.navigate(Screen.Pomodoro.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
-                        onNavigateToPausePoint = { navController.navigate(Screen.PausePoint.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
-                        onNavigateToReelsShield = { navController.navigate(Screen.ReelsShield.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
-                        onNavigateToRedirectShield = { navController.navigate(Screen.RedirectShield.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
-                        onNavigateToAppCategories = { navController.navigate(Screen.AppCategories.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FEATURES)) },
-                        onEditCategories = { showCategorySettingsSheet = true },
+                        onNavigateToPausePoint = { navController.navigate(Screen.PausePoint.createRoute(AppSharedTransition.ORIGIN_SETTINGS_PROTECTION)) },
+                        onNavigateToReelsShield = { navController.navigate(Screen.ReelsShield.createRoute(AppSharedTransition.ORIGIN_SETTINGS_PROTECTION)) },
+                        onNavigateToRedirectShield = { navController.navigate(Screen.RedirectShield.createRoute(AppSharedTransition.ORIGIN_SETTINGS_PROTECTION)) },
+                        onNavigateToLockdown = { navController.navigate(Screen.Lockdown.createRoute(AppSharedTransition.ORIGIN_SETTINGS_PROTECTION)) },
+                        onNavigateToTamperProtection = { navController.navigate(Screen.TamperProtection.createRoute(AppSharedTransition.ORIGIN_SETTINGS_PROTECTION)) },
                         goalCount = goalCount
+                    )
+                    "focus_tracking" -> FocusTrackingSettings(
+                        preferences = preferences,
+                        onNavigateToPomodoro = { navController.navigate(Screen.Pomodoro.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FOCUS_TRACKING)) },
+                        onNavigateToGracePeriod = { navController.navigate(Screen.GracePeriod.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FOCUS_TRACKING)) },
+                        onNavigateToEyeCare = { navController.navigate(Screen.EyeCare.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FOCUS_TRACKING)) },
+                        onNavigateToAppCategories = { navController.navigate(Screen.AppCategories.createRoute(AppSharedTransition.ORIGIN_SETTINGS_FOCUS_TRACKING)) },
+                        onWebsiteAutoTrackingEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setWebsiteAutoTrackingEnabled(enabled) } },
+                        onBatteryStatsResetEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setBatteryStatsResetEnabled(enabled) } },
+                        onRecapDurationUseDaysHoursChange = { enabled -> coroutineScope.launch { preferencesRepository.setRecapDurationUseDaysHours(enabled) } }
+                    )
+                    "notifications_overlays" -> NotificationsOverlaysSettings(
+                        preferences = preferences,
+                        onSessionUsageOverlayEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setSessionUsageOverlayEnabled(enabled) } },
+                        onNavigateToHudAppearance = { navController.navigate(Screen.HudAppearance.createRoute(AppSharedTransition.ORIGIN_SETTINGS_NOTIFICATIONS)) },
+                        onUsageGlimpseEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setUsageGlimpseEnabled(enabled) } },
+                        onTotalUsagePillEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setTotalUsagePillEnabled(enabled) } },
+                        onShowCurrentEventEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setShowCurrentEvent(enabled) } },
+                        onInterceptAudioFocusEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setInterceptAudioFocusEnabled(enabled) } },
+                        onForegroundNotificationStatusModeChange = { mode -> coroutineScope.launch { preferencesRepository.setForegroundNotificationStatusMode(mode) } },
+                        onDailyRecapEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setDailyRecapEnabled(enabled) } },
+                        onWeeklyInsightEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setWeeklyInsightEnabled(enabled) } },
+                        onTrendMilestoneEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setTrendMilestoneEnabled(enabled) } },
+                        onRecapNotificationEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setRecapNotificationEnabled(enabled) } }
                     )
                     "appearance" -> AppearanceSettings(
                         preferences = preferences,
@@ -345,20 +360,15 @@ fun SettingsCategoryScreen(
                         onDynamicColorChange = { enabled -> coroutineScope.launch { preferencesRepository.setDynamicColor(enabled) } },
                         onExpressiveColorsChange = { enabled -> coroutineScope.launch { preferencesRepository.setExpressiveColors(enabled) } },
                         onLiquidGlassEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setLiquidGlassEnabled(enabled) } },
-                        onLiquidGlassBlurChange = { blur -> coroutineScope.launch { preferencesRepository.setLiquidGlassBlurDp(blur) } },
-                        onLiquidGlassRefractionChange = { refraction -> coroutineScope.launch { preferencesRepository.setLiquidGlassRefraction(refraction) } },
-                        onLiquidGlassVibranceChange = { vibrance -> coroutineScope.launch { preferencesRepository.setLiquidGlassVibrance(vibrance) } },
-                        onLiquidGlassPrismChange = { prism -> coroutineScope.launch { preferencesRepository.setLiquidGlassPrism(prism) } },
-                        onLiquidGlassReset = { coroutineScope.launch { preferencesRepository.resetLiquidGlassDefaults() } },
                         onFloatingTabBarEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setFloatingTabBarEnabled(enabled) } },
                         onHeaderInfoButtonEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setHeaderInfoButtonEnabled(enabled) } },
                         onSharedTransitionsEnabledChange = { enabled -> coroutineScope.launch { preferencesRepository.setSharedTransitionsEnabled(enabled) } },
                         onAnimationDurationScaleChange = { scale -> coroutineScope.launch { preferencesRepository.setAnimationDurationScale(scale) } },
-                        onRecapDurationUseDaysHoursChange = { enabled -> coroutineScope.launch { preferencesRepository.setRecapDurationUseDaysHours(enabled) } },
                         onHeroGradientBallsChange = { enabled -> coroutineScope.launch { preferencesRepository.setHeroGradientBallsEnabled(enabled) } },
                         onHeroBallsIdleAnimationChange = { enabled -> coroutineScope.launch { preferencesRepository.setHeroBallsIdleAnimationEnabled(enabled) } },
                         onHeroAmbientGlowScaleChange = { scale -> coroutineScope.launch { preferencesRepository.setHeroAmbientGlowScale(scale) } },
                         onNavigateToGSFlexCustomizer = { navController.navigate(Screen.GSFlexCustomizer.createRoute(AppSharedTransition.ORIGIN_SETTINGS_APPEARANCE)) },
+                        onNavigateToLiquidGlassCustomizer = { navController.navigate(Screen.LiquidGlassCustomizer.createRoute(AppSharedTransition.ORIGIN_SETTINGS_APPEARANCE)) },
                         onNavigateToOverlayAppearance = { navController.navigate(Screen.OverlayAppearance.createRoute(AppSharedTransition.ORIGIN_SETTINGS_APPEARANCE)) },
                         activeLanguageTag = preferences.activeLanguageTag,
                         onNavigateToLanguageSettings = { navController.navigate(Screen.LanguageSettings.createRoute(AppSharedTransition.ORIGIN_SETTINGS_APPEARANCE)) }

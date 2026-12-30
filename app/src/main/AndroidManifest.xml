@@ -123,7 +123,7 @@
             android:launchMode="singleTask"
             android:taskAffinity="com.etrisad.zenith.crash"
             android:excludeFromRecents="true"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode|locale|density|fontScale"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode|locale|layoutDirection|density|fontScale"
             android:theme="@style/Theme.Zenith" />
 
         <activity
@@ -131,7 +131,8 @@
             android:exported="true"
             android:label="@string/app_name"
             android:launchMode="singleTop"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode|locale|density|fontScale"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode|locale|layoutDirection|density|fontScale"
             android:theme="@style/Theme.App.Starting">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -179,6 +180,7 @@
             android:exported="false">
             <intent-filter>
                 <action android:name="com.etrisad.zenith.action.FIRE_ALARM" />
+                <action android:name="com.etrisad.zenith.action.SNOOZE_ALARM" />
                 <action android:name="com.etrisad.zenith.action.CHECK_USAGE" />
                 <action android:name="com.etrisad.zenith.action.RE_TRIGGER_ALARM" />
                 <action android:name="com.etrisad.zenith.action.PRE_WAKE_PRIMER" />

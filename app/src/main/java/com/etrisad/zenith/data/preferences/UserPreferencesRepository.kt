@@ -360,6 +360,7 @@ val ACHIEVEMENT_BANNERS_SEEN = stringPreferencesKey("achievement_banners_seen")
         val MINDFUL_GATEWAY_PAUSE_POINT_ENABLED = booleanPreferencesKey("mindful_gateway_pause_point_enabled")
         val MINDFUL_GATEWAY_END_OVERLAY_ENABLED = booleanPreferencesKey("mindful_gateway_end_overlay_enabled")
         val MINDFUL_GATEWAY_AUTO_QUIT_ENABLED = booleanPreferencesKey("mindful_gateway_auto_quit_enabled")
+        val MINDFUL_GATEWAY_EXCLUDED_PACKAGES = stringPreferencesKey("mindful_gateway_excluded_packages")
         val REELS_SHIELD_ENABLED = booleanPreferencesKey("reels_shield_enabled")
         val REELS_SHIELD_DAILY_LIMIT = intPreferencesKey("reels_shield_daily_limit")
         val REELS_SHIELD_PACKAGES = stringPreferencesKey("reels_shield_packages")
@@ -652,7 +653,7 @@ val ACHIEVEMENT_BANNERS_SEEN = stringPreferencesKey("achievement_banners_seen")
             backupDirectoryUri = settings[PreferencesKeys.BACKUP_DIRECTORY_URI] ?: "",
             backupIntervalHours = settings[PreferencesKeys.BACKUP_INTERVAL_HOURS] ?: 3,
             lastBackupTimestamp = runtime[RuntimeKeys.LAST_BACKUP_TIMESTAMP] ?: 0L,
-            floatingTabBarEnabled = settings[PreferencesKeys.FLOATING_TAB_BAR_ENABLED] ?: false,
+            floatingTabBarEnabled = settings[PreferencesKeys.FLOATING_TAB_BAR_ENABLED] ?: true,
             liquidGlassEnabled = settings[PreferencesKeys.LIQUID_GLASS_ENABLED] ?: false,
             liquidGlassBlurDp = (settings[PreferencesKeys.LIQUID_GLASS_BLUR] ?: 8f).coerceIn(0f, 24f),
             liquidGlassRefraction = (settings[PreferencesKeys.LIQUID_GLASS_REFRACTION] ?: 1.0f).coerceIn(0f, 2.0f),
@@ -661,7 +662,7 @@ val ACHIEVEMENT_BANNERS_SEEN = stringPreferencesKey("achievement_banners_seen")
             sharedTransitionsEnabled = settings[PreferencesKeys.SHARED_TRANSITIONS_ENABLED] ?: true,
             animationDurationScale = (settings[PreferencesKeys.ANIMATION_DURATION_SCALE] ?: 1.0f).coerceIn(0.5f, 2.0f),
             headerInfoButtonEnabled = settings[PreferencesKeys.HEADER_INFO_BUTTON_ENABLED] ?: true,
-            expressiveColors = settings[PreferencesKeys.EXPRESSIVE_COLORS] ?: false,
+            expressiveColors = settings[PreferencesKeys.EXPRESSIVE_COLORS] ?: true,
             heroGradientBallsEnabled = settings[PreferencesKeys.HERO_GRADIENT_BALLS_ENABLED] ?: false,
             heroBallsIdleAnimationEnabled = settings[PreferencesKeys.HERO_BALLS_IDLE_ANIMATION_ENABLED] ?: true,
             heroAmbientGlowScale = settings[PreferencesKeys.HERO_AMBIENT_GLOW_SCALE] ?: 1.4f,
@@ -741,6 +742,11 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
             mindfulGatewayPausePointEnabled = settings[PreferencesKeys.MINDFUL_GATEWAY_PAUSE_POINT_ENABLED] ?: MindfulGatewayDefaults.PAUSE_POINT_ENABLED,
             mindfulGatewayEndOverlayEnabled = settings[PreferencesKeys.MINDFUL_GATEWAY_END_OVERLAY_ENABLED] ?: MindfulGatewayDefaults.END_OVERLAY_ENABLED,
             mindfulGatewayAutoQuitEnabled = settings[PreferencesKeys.MINDFUL_GATEWAY_AUTO_QUIT_ENABLED] ?: MindfulGatewayDefaults.AUTO_QUIT_ENABLED,
+            mindfulGatewayExcludedPackages = settings[PreferencesKeys.MINDFUL_GATEWAY_EXCLUDED_PACKAGES]
+                ?.split(",")
+                ?.filter { it.isNotEmpty() }
+                ?.toSet()
+                ?: emptySet(),
             reelsShieldEnabled = settings[PreferencesKeys.REELS_SHIELD_ENABLED] ?: false,
             reelsShieldDailyLimit = settings[PreferencesKeys.REELS_SHIELD_DAILY_LIMIT] ?: ReelsShieldDefaults.DAILY_LIMIT,
             reelsShieldPackages = settings[PreferencesKeys.REELS_SHIELD_PACKAGES]
@@ -955,7 +961,7 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
         val themeConfig: ThemeConfig = ThemeConfig.FOLLOW_SYSTEM,
         val dynamicColor: Boolean = true,
         val fontOption: FontOption = FontOption.GOOGLE_SANS_FLEX,
-        val expressiveColors: Boolean = false,
+        val expressiveColors: Boolean = true,
         val heroGradientBallsEnabled: Boolean = false,
         val heroBallsIdleAnimationEnabled: Boolean = true,
         val heroAmbientGlowScale: Float = 1.4f,
@@ -2211,6 +2217,17 @@ achievementBannersSeen = settings[PreferencesKeys.ACHIEVEMENT_BANNERS_SEEN] ?: "
         context.dataStore.edit { preferences -> preferences[PreferencesKeys.MINDFUL_GATEWAY_ENABLED] = enabled }
     }
 
+    suspend fun setMindfulGatewayExcludedPackages(packages: Set<String>) {
+        val cleaned = packages.map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+        context.dataStore.edit { preferences ->
+            if (cleaned.isEmpty()) {
+                preferences.remove(PreferencesKeys.MINDFUL_GATEWAY_EXCLUDED_PACKAGES)
+            } else {
+                preferences[PreferencesKeys.MINDFUL_GATEWAY_EXCLUDED_PACKAGES] = cleaned.joinToString(",")
+            }
+        }
+    }
+
     suspend fun setMindfulGatewayDefaults(
         maxUses: Int,
         refreshMinutes: Int,
@@ -3057,7 +3074,7 @@ data class UserPreferences(
     val backupDirectoryUri: String = "",
     val backupIntervalHours: Int = 3,
     val lastBackupTimestamp: Long = 0L,
-    val floatingTabBarEnabled: Boolean = false,
+    val floatingTabBarEnabled: Boolean = true,
     val liquidGlassEnabled: Boolean = false,
     val liquidGlassBlurDp: Float = 8f,
     val liquidGlassRefraction: Float = 1.0f,
@@ -3066,7 +3083,7 @@ data class UserPreferences(
     val sharedTransitionsEnabled: Boolean = true,
     val animationDurationScale: Float = 1.0f,
     val headerInfoButtonEnabled: Boolean = true,
-    val expressiveColors: Boolean = false,
+    val expressiveColors: Boolean = true,
     val heroGradientBallsEnabled: Boolean = false,
     val heroBallsIdleAnimationEnabled: Boolean = true,
     val heroAmbientGlowScale: Float = 1.4f,
@@ -3143,6 +3160,7 @@ data class UserPreferences(
     val mindfulGatewayPausePointEnabled: Boolean = MindfulGatewayDefaults.PAUSE_POINT_ENABLED,
     val mindfulGatewayEndOverlayEnabled: Boolean = MindfulGatewayDefaults.END_OVERLAY_ENABLED,
     val mindfulGatewayAutoQuitEnabled: Boolean = MindfulGatewayDefaults.AUTO_QUIT_ENABLED,
+    val mindfulGatewayExcludedPackages: Set<String> = emptySet(),
     val reelsShieldEnabled: Boolean = false,
     val reelsShieldDailyLimit: Int = ReelsShieldDefaults.DAILY_LIMIT,
     val reelsShieldPackages: Set<String> = ReelsShieldDefaults.PACKAGES,

@@ -73,18 +73,20 @@ object SettingsSearchCatalog {
                 id = "mindful_gateway",
                 title = strings.t(F.mindfulGateway),
                 subtitle = strings.t(F.mindfulGatewayDesc),
-                breadcrumb = "${strings.t(H.features)} › ${strings.t(F.entryControl)}",
+                breadcrumb = "${strings.t(H.protection)} › ${strings.t(F.appContentShields)}",
                 section = SearchSection.FEATURES,
                 icon = ZenithIcons.AutoFixHigh,
-                destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("Features")),
+                destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("protection")),
                 keywords = listOf(
                     "gateway", "mindful", "session", "time", "pick", "choose", "ask",
-                    "prompt", "gate", "limit", "defaults", "gerbang", "sesi"
+                    "prompt", "gate", "limit", "defaults", "exclude", "skip", "exempt",
+                    "whitelist", "gerbang", "sesi", "kecualikan"
                 ),
                 intents = listOf(
                     "Ask me how long I want to use an app before opening it",
                     "Set a short intentional session limit when opening distracting apps",
-                    "Configure Mindful Gateway defaults like max uses and strict mode"
+                    "Configure Mindful Gateway defaults like max uses and strict mode",
+                    "Exclude specific apps from Mindful Gateway"
                 ),
                 concepts = setOf("block", "pause", "overlay")
             ),
@@ -92,7 +94,7 @@ object SettingsSearchCatalog {
                 id = "reels_shield",
                 title = strings.t(F.reelsShield),
                 subtitle = "Block or limit short-form videos like Reels, Shorts, and TikTok",
-                breadcrumb = "${strings.t(H.features)} › ${strings.t(F.shortVideo)}",
+                breadcrumb = "${strings.t(H.protection)} › ${strings.t(F.appContentShields)}",
                 section = SearchSection.FEATURES,
                 icon = ZenithIcons.SwapVert,
                 destination = SearchDestination.Route(Screen.ReelsShield.createRoute()),
@@ -111,7 +113,7 @@ object SettingsSearchCatalog {
                 id = "redirect_shield",
                 title = strings.t(F.redirectShield),
                 subtitle = "Automatically redirect distracting apps to a productive app instead",
-                breadcrumb = "${strings.t(H.features)} › ${strings.t(F.protection)}",
+                breadcrumb = "${strings.t(H.protection)} › ${strings.t(F.appContentShields)}",
                 section = SearchSection.FEATURES,
                 icon = ZenithIcons.Security,
                 destination = SearchDestination.Route(Screen.RedirectShield.createRoute()),
@@ -130,7 +132,7 @@ object SettingsSearchCatalog {
                 id = "pause_point",
                 title = strings.t(F.pausePoint),
                 subtitle = "Require a mindful task or mini-challenge before opening apps",
-                breadcrumb = "${strings.t(H.features)} › ${strings.t(F.pausePointSection)}",
+                breadcrumb = "${strings.t(H.protection)} › ${strings.t(F.appContentShields)}",
                 section = SearchSection.FEATURES,
                 icon = ZenithIcons.PauseCircle,
                 destination = SearchDestination.Route(Screen.PausePoint.createRoute()),
@@ -188,7 +190,7 @@ object SettingsSearchCatalog {
                 id = "pomodoro",
                 title = strings.t(F.pomodoro),
                 subtitle = strings.t(F.pomodoroDesc),
-                breadcrumb = "${strings.t(H.features)} › ${strings.t(F.entryControl)}",
+                breadcrumb = "${strings.t(H.focusTracking)} › ${strings.t(F.focusBreaks)}",
                 section = SearchSection.FEATURES,
                 icon = ZenithIcons.Timer,
                 destination = SearchDestination.Route(Screen.Pomodoro.createRoute()),
@@ -207,7 +209,7 @@ object SettingsSearchCatalog {
                 id = "eye_care",
                 title = strings.t(F.eyeCare),
                 subtitle = "Periodic 20-20-20 reminders to rest your eyes during long screen use",
-                breadcrumb = "${strings.t(H.features)} › ${strings.t(F.entryControl)}",
+                breadcrumb = "${strings.t(H.focusTracking)} › ${strings.t(F.focusBreaks)}",
                 section = SearchSection.FEATURES,
                 icon = ZenithIcons.RemoveRedEye,
                 destination = SearchDestination.Route(Screen.EyeCare.createRoute()),
@@ -225,7 +227,7 @@ object SettingsSearchCatalog {
                 id = "grace_period",
                 title = strings.t(F.gracePeriod),
                 subtitle = strings.t(F.gracePeriodDesc),
-                breadcrumb = "${strings.t(H.features)} › ${strings.t(F.entryControl)}",
+                breadcrumb = "${strings.t(H.focusTracking)} › ${strings.t(F.focusBreaks)}",
                 section = SearchSection.FEATURES,
                 icon = ZenithIcons.FreeBreakfast,
                 destination = SearchDestination.Route(Screen.GracePeriod.createRoute()),
@@ -243,7 +245,7 @@ object SettingsSearchCatalog {
                 id = "lockdown",
                 title = strings.t(F.lockdown),
                 subtitle = strings.t(F.lockdownDesc),
-                breadcrumb = "${strings.t(H.features)} › ${strings.t(F.entryControl)}",
+                breadcrumb = "${strings.t(H.protection)} › ${strings.t(F.strictnessAntiBypass)}",
                 section = SearchSection.FEATURES,
                 icon = ZenithIcons.Lock,
                 destination = SearchDestination.Route(Screen.Lockdown.createRoute()),
@@ -261,7 +263,7 @@ object SettingsSearchCatalog {
                 id = "tamper_protection",
                 title = strings.t(F.tamperProtection),
                 subtitle = "Anti-uninstall protection with Device Admin and PIN lock",
-                breadcrumb = "${strings.t(H.features)} › ${strings.t(F.protection)}",
+                breadcrumb = "${strings.t(H.protection)} › ${strings.t(F.strictnessAntiBypass)}",
                 section = SearchSection.FEATURES,
                 icon = ZenithIcons.AdminPanelSettings,
                 destination = SearchDestination.Route(Screen.TamperProtection.createRoute()),
@@ -279,10 +281,10 @@ object SettingsSearchCatalog {
                 id = "incentive_lock",
                 title = strings.t(F.incentiveLock),
                 subtitle = strings.t(F.incentiveLockDesc),
-                breadcrumb = "${strings.t(H.features)} › ${strings.t(F.entryControl)}",
+                breadcrumb = "${strings.t(H.protection)} › ${strings.t(F.strictnessAntiBypass)}",
                 section = SearchSection.FEATURES,
                 icon = ZenithIcons.Lock,
-                destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("Features")),
+                destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("protection")),
                 keywords = listOf(
                     "incentive", "lock", "reward", "bonus", "goals", "earn",
                     "hadiah", "tujuan"
@@ -297,10 +299,10 @@ object SettingsSearchCatalog {
                 id = "total_usage_pill",
                 title = strings.t(F.totalUsagePill),
                 subtitle = strings.t(F.totalUsagePillDesc),
-                breadcrumb = "${strings.t(H.features)} › ${strings.t(F.overlays)}",
+                breadcrumb = "${strings.t(H.notificationsOverlays)} › ${strings.t(F.liveHudOverlays)}",
                 section = SearchSection.FEATURES,
                 icon = ZenithIcons.Public,
-                destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("Features")),
+                destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("notifications_overlays")),
                 keywords = listOf(
                     "total", "usage", "pill", "floating", "overlay", "hud", "bubble",
                     "screen time", "always on", "mengambang"
@@ -315,10 +317,10 @@ object SettingsSearchCatalog {
                 id = "session_usage_overlay",
                 title = strings.t(F.sessionOverlay),
                 subtitle = strings.t(F.sessionOverlayDesc),
-                breadcrumb = "${strings.t(H.features)} › ${strings.t(F.overlays)}",
+                breadcrumb = "${strings.t(H.notificationsOverlays)} › ${strings.t(F.liveHudOverlays)}",
                 section = SearchSection.FEATURES,
                 icon = ZenithIcons.Timer,
-                destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("Features")),
+                destination = SearchDestination.Route(Screen.HudAppearance.createRoute()),
                 keywords = listOf(
                     "session", "overlay", "hud", "timer", "floating", "opacity", "size",
                     "counter", "sesi", "durasi"
@@ -333,10 +335,10 @@ object SettingsSearchCatalog {
                 id = "usage_glimpse",
                 title = strings.t(F.usageGlimpse),
                 subtitle = strings.t(F.usageGlimpseDesc),
-                breadcrumb = "${strings.t(H.features)} › ${strings.t(F.overlays)}",
+                breadcrumb = "${strings.t(H.notificationsOverlays)} › ${strings.t(F.liveHudOverlays)}",
                 section = SearchSection.FEATURES,
                 icon = ZenithIcons.Visibility,
-                destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("Features")),
+                destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("notifications_overlays")),
                 keywords = listOf(
                     "glimpse", "popup", "unlock", "quick", "glance", "usage", "screen time"
                 ),
@@ -350,10 +352,10 @@ object SettingsSearchCatalog {
                 id = "show_current_event",
                 title = strings.t(F.showCurrentEvent),
                 subtitle = strings.t(F.showCurrentEventDesc),
-                breadcrumb = "${strings.t(H.features)} › ${strings.t(F.overlays)}",
+                breadcrumb = "${strings.t(H.notificationsOverlays)} › ${strings.t(F.liveHudOverlays)}",
                 section = SearchSection.FEATURES,
                 icon = ZenithIcons.CalendarMonth,
-                destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("Features")),
+                destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("notifications_overlays")),
                 keywords = listOf(
                     "calendar", "event", "meeting", "schedule", "current", "reminder",
                     "kalender", "acara", "jadwal"
@@ -368,10 +370,10 @@ object SettingsSearchCatalog {
                 id = "pause_media",
                 title = strings.t(F.pauseMedia),
                 subtitle = strings.t(F.pauseMediaDesc),
-                breadcrumb = "${strings.t(H.features)} › ${strings.t(F.triggers)}",
+                breadcrumb = "${strings.t(H.notificationsOverlays)} › ${strings.t(F.liveHudOverlays)}",
                 section = SearchSection.FEATURES,
                 icon = ZenithIcons.MusicNote,
-                destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("Features")),
+                destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("notifications_overlays")),
                 keywords = listOf(
                     "audio", "focus", "intercept", "music", "media", "sound", "pause",
                     "spotify", "youtube", "lagu", "musik", "suara"
@@ -386,10 +388,10 @@ object SettingsSearchCatalog {
                 id = "early_kick",
                 title = strings.t(F.earlyKick),
                 subtitle = strings.t(F.earlyKickDesc),
-                breadcrumb = "${strings.t(H.features)} › ${strings.t(F.triggers)}",
+                breadcrumb = "${strings.t(H.protection)} › ${strings.t(F.appContentShields)}",
                 section = SearchSection.FEATURES,
                 icon = ZenithIcons.ExitToApp,
-                destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("Features")),
+                destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("protection")),
                 keywords = listOf(
                     "early", "kick", "exit", "close", "auto quit", "leave", "keluar"
                 ),
@@ -403,10 +405,10 @@ object SettingsSearchCatalog {
                 id = "battery_reset",
                 title = strings.t(F.batteryReset),
                 subtitle = strings.t(F.batteryResetDesc),
-                breadcrumb = "${strings.t(H.features)} › ${strings.t(F.triggers)}",
+                breadcrumb = "${strings.t(H.focusTracking)} › ${strings.t(F.usageInsights)}",
                 section = SearchSection.FEATURES,
                 icon = ZenithIcons.BatteryChargingFull,
-                destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("Features")),
+                destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("focus_tracking")),
                 keywords = listOf(
                     "battery", "charge", "charging", "reset", "stats", "baterai", "cas"
                 ),
@@ -420,10 +422,10 @@ object SettingsSearchCatalog {
                 id = "website_blocking",
                 title = strings.t(F.blockAdultWebsites),
                 subtitle = strings.t(F.blockAdultWebsitesDesc),
-                breadcrumb = "${strings.t(H.features)} › ${strings.t(F.website)}",
+                breadcrumb = "${strings.t(H.protection)} › ${strings.t(F.websiteBlocking)}",
                 section = SearchSection.FEATURES,
                 icon = ZenithIcons.Security,
-                destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("Features")),
+                destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("protection")),
                 keywords = listOf(
                     "website", "adult", "nsfw", "porn", "blocker", "browser", "chrome",
                     "site", "domain", "filter", "situs", "dewasa", "blokir"
@@ -438,10 +440,10 @@ object SettingsSearchCatalog {
                 id = "website_keywords",
                 title = strings.t(F.blockedKeywords),
                 subtitle = "Block websites and searches containing specific custom words",
-                breadcrumb = "${strings.t(H.features)} › ${strings.t(F.website)}",
+                breadcrumb = "${strings.t(H.protection)} › ${strings.t(F.websiteBlocking)}",
                 section = SearchSection.FEATURES,
                 icon = ZenithIcons.Description,
-                destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("Features")),
+                destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("protection")),
                 keywords = listOf(
                     "keyword", "keywords", "word", "words", "filter", "website", "url",
                     "browser", "block", "kata", "situs"
@@ -456,10 +458,10 @@ object SettingsSearchCatalog {
                 id = "website_tracking",
                 title = strings.t(F.autoTrackWebsites),
                 subtitle = strings.t(F.autoTrackWebsitesDesc),
-                breadcrumb = "${strings.t(H.features)} › ${strings.t(F.website)}",
+                breadcrumb = "${strings.t(H.focusTracking)} › ${strings.t(F.usageInsights)}",
                 section = SearchSection.FEATURES,
                 icon = ZenithIcons.Language,
-                destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("Features")),
+                destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("focus_tracking")),
                 keywords = listOf(
                     "website", "track", "tracking", "browser", "domains", "history", "situs"
                 ),
@@ -471,12 +473,12 @@ object SettingsSearchCatalog {
             ),
             SearchableFeature(
                 id = "notification_status_recaps",
-                title = strings.t(F.notifications),
-                subtitle = "Foreground status bar mode, daily focus recap, weekly insights & milestones",
-                breadcrumb = "${strings.t(H.features)} › ${strings.t(F.notifications)}",
+                title = strings.t(F.notificationsRecaps),
+                subtitle = "Foreground status bar mode, daily focus recap, weekly insights, milestones, and monthly recap",
+                breadcrumb = "${strings.t(H.notificationsOverlays)} › ${strings.t(F.notificationsRecaps)}",
                 section = SearchSection.FEATURES,
                 icon = ZenithIcons.Notifications,
-                destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("Features")),
+                destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("notifications_overlays")),
                 keywords = listOf(
                     "notification", "foreground", "daily recap", "weekly insight",
                     "trend", "milestone", "monthly recap", "status", "notifikasi", "laporan"
@@ -491,7 +493,7 @@ object SettingsSearchCatalog {
                 id = "app_categories",
                 title = strings.t(F.appCategories),
                 subtitle = "Group apps into custom categories like Social, Games, or Productivity",
-                breadcrumb = "${strings.t(H.features)} › ${strings.t(F.usageTracking)}",
+                breadcrumb = "${strings.t(H.focusTracking)} › ${strings.t(F.usageInsights)}",
                 section = SearchSection.FEATURES,
                 icon = ZenithIcons.Label,
                 destination = SearchDestination.Route(Screen.AppCategories.createRoute()),
@@ -640,22 +642,38 @@ object SettingsSearchCatalog {
             // APPEARANCE & LAYOUT
             // ========================
             SearchableFeature(
+                id = "recap_duration_format",
+                title = strings.t(F.recapDurationDaysHours),
+                subtitle = strings.t(F.recapDurationDaysHoursDesc),
+                breadcrumb = "Settings › ${strings.t(H.focusTracking)} › ${strings.t(F.usageInsights)}",
+                section = SearchSection.FEATURES,
+                icon = ZenithIcons.Schedule,
+                destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("focus_tracking")),
+                keywords = listOf(
+                    "duration", "days", "hours", "format", "recap", "profile", "long", "hari", "jam"
+                ),
+                intents = listOf(
+                    "Show long durations over 24 hours as days and hours",
+                    "Change how recap and profile durations are formatted"
+                ),
+                concepts = setOf("theme")
+            ),
+            SearchableFeature(
                 id = "theme_colors",
                 title = "Theme & Colors",
-                subtitle = "Dark/Light mode, Dynamic Material You colors, Expressive colors & Hero glow",
-                breadcrumb = "Settings › ${strings.t(H.appearance)}",
+                subtitle = "Light/Dark mode, Dynamic Material You colors, and Elevated Surfaces",
+                breadcrumb = "Settings › ${strings.t(H.appearance)} › ${strings.t(A.themeTypography)}",
                 section = SearchSection.APPEARANCE,
                 icon = ZenithIcons.Palette,
                 destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("Appearance")),
                 keywords = listOf(
                     "theme", "dark", "light", "system", "dynamic", "material you",
-                    "expressive", "color", "colour", "wallpaper", "glow", "gradient",
-                    "balls", "tema", "gelap", "terang", "warna"
+                    "expressive", "elevated", "surface", "color", "colour", "wallpaper",
+                    "tema", "gelap", "terang", "warna"
                 ),
                 intents = listOf(
                     "Switch between Dark Mode, Light Mode, or follow system theme",
-                    "Enable Material You dynamic wallpaper colors or expressive accents",
-                    "Toggle hero background gradient glow and ambient motion"
+                    "Enable Material You dynamic wallpaper colors or elevated surface contrast"
                 ),
                 concepts = setOf("theme")
             ),
@@ -663,7 +681,7 @@ object SettingsSearchCatalog {
                 id = "font_style",
                 title = "Font Style & GS Flex Designer",
                 subtitle = "Choose System, Google Sans Flex, or Nunito and tune variable font axes",
-                breadcrumb = "Settings › ${strings.t(H.appearance)}",
+                breadcrumb = "Settings › ${strings.t(H.appearance)} › ${strings.t(A.themeTypography)}",
                 section = SearchSection.APPEARANCE,
                 icon = ZenithIcons.FontDownload,
                 destination = SearchDestination.Route(Screen.GSFlexCustomizer.createRoute()),
@@ -678,10 +696,46 @@ object SettingsSearchCatalog {
                 concepts = setOf("font", "theme")
             ),
             SearchableFeature(
+                id = "liquid_glass",
+                title = strings.t(A.liquidGlass),
+                subtitle = strings.t(A.liquidGlassDesc),
+                breadcrumb = "Settings › ${strings.t(H.appearance)} › ${strings.t(A.visualEffects)}",
+                section = SearchSection.APPEARANCE,
+                icon = ZenithIcons.WaterDrop,
+                destination = SearchDestination.Route(Screen.LiquidGlassCustomizer.createRoute()),
+                keywords = listOf(
+                    "liquid", "glass", "blur", "refraction", "translucent", "frosted",
+                    "backdrop", "prism", "rainbow", "kaca", "transparan", "floating", "bar"
+                ),
+                intents = listOf(
+                    "Enable refractive translucent Liquid Glass effect on the navigation bar",
+                    "Customize glass frost, lens bend, color pop, and rainbow edge"
+                ),
+                concepts = setOf("theme", "navigation")
+            ),
+            SearchableFeature(
+                id = "home_ambient_glow",
+                title = strings.t(A.heroGlow),
+                subtitle = "Toggle Home ambient glow, adjust base glow scale, and control idle glow motion",
+                breadcrumb = "Settings › ${strings.t(H.appearance)} › ${strings.t(A.visualEffects)}",
+                section = SearchSection.APPEARANCE,
+                icon = ZenithIcons.Radar,
+                destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("Appearance")),
+                keywords = listOf(
+                    "glow", "ambient", "hero", "home", "gradient", "balls", "background",
+                    "scale", "size", "motion", "efek"
+                ),
+                intents = listOf(
+                    "Toggle the ambient category-colored glow behind the home summary card",
+                    "Adjust Home ambient glow scale or idle floating motion"
+                ),
+                concepts = setOf("theme")
+            ),
+            SearchableFeature(
                 id = "floating_tab_bar",
                 title = strings.t(A.floatingTabBar),
                 subtitle = strings.t(A.floatingTabBarDesc),
-                breadcrumb = "Settings › ${strings.t(H.appearance)} › ${strings.t(A.layout)}",
+                breadcrumb = "Settings › ${strings.t(H.appearance)} › ${strings.t(A.interfaceMotion)}",
                 section = SearchSection.APPEARANCE,
                 icon = ZenithIcons.Flaky,
                 destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("Appearance")),
@@ -696,38 +750,37 @@ object SettingsSearchCatalog {
                 concepts = setOf("navigation", "theme")
             ),
             SearchableFeature(
-                id = "liquid_glass",
-                title = "Liquid Glass",
-                subtitle = "Translucent glass effect on floating bars, header buttons, FABs, and pop-ups",
-                breadcrumb = "Settings › ${strings.t(H.appearance)} › Liquid Glass",
+                id = "header_info_button",
+                title = strings.t(A.headerInfoButton),
+                subtitle = strings.t(A.headerInfoButtonDesc),
+                breadcrumb = "Settings › ${strings.t(H.appearance)} › ${strings.t(A.interfaceMotion)}",
                 section = SearchSection.APPEARANCE,
-                icon = ZenithIcons.WaterDrop,
+                icon = ZenithIcons.Info,
                 destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("Appearance")),
                 keywords = listOf(
-                    "liquid", "glass", "blur", "refraction", "translucent", "frosted",
-                    "backdrop", "kaca", "transparan", "floating", "bar"
+                    "info", "header", "button", "help", "top bar", "bantuan"
                 ),
                 intents = listOf(
-                    "Enable refractive translucent Liquid Glass effect on the navigation bar",
-                    "Turn on glassmorphism and backdrop blur on floating controls"
+                    "Hide or show the info icon button in the top bar"
                 ),
-                concepts = setOf("theme", "navigation")
+                concepts = setOf("help", "theme")
             ),
             SearchableFeature(
                 id = "transitions_animations",
-                title = strings.t(A.sharedTransitions),
-                subtitle = "Toggle shared element transitions and adjust animation speed scale",
-                breadcrumb = "Settings › ${strings.t(H.appearance)} › ${strings.t(A.layout)}",
+                title = strings.t(A.motionTransitions),
+                subtitle = "Toggle Reduce Motion and adjust Material 3 Expressive animation speed",
+                breadcrumb = "Settings › ${strings.t(H.appearance)} › ${strings.t(A.interfaceMotion)}",
                 section = SearchSection.APPEARANCE,
                 icon = ZenithIcons.Animation,
                 destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("Appearance")),
                 keywords = listOf(
                     "animation", "animations", "transition", "transitions", "shared",
-                    "speed", "duration", "scale", "motion", "smooth", "animasi", "kecepatan"
+                    "reduce", "motion", "speed", "duration", "scale", "smooth",
+                    "animasi", "kecepatan", "kurangi animasi"
                 ),
                 intents = listOf(
-                    "Speed up, slow down, or disable screen animations and transitions",
-                    "Turn shared element morph transitions on or off"
+                    "Turn on Reduce Motion to simplify transitions and pause decorative motion",
+                    "Speed up or slow down screen animations and transitions"
                 ),
                 concepts = setOf("navigation", "theme")
             ),
@@ -735,7 +788,7 @@ object SettingsSearchCatalog {
                 id = "overlay_appearance",
                 title = strings.t(A.overlayAppearance),
                 subtitle = strings.t(A.overlayAppearanceDesc),
-                breadcrumb = "Settings › ${strings.t(H.appearance)}",
+                breadcrumb = "Settings › ${strings.t(H.appearance)} › ${strings.t(A.interfaceMotion)}",
                 section = SearchSection.APPEARANCE,
                 icon = ZenithIcons.Style,
                 destination = SearchDestination.Route(Screen.OverlayAppearance.createRoute()),
@@ -753,7 +806,7 @@ object SettingsSearchCatalog {
                 id = "language_settings",
                 title = strings.t(A.languageCard),
                 subtitle = "Change app language or contribute community translations",
-                breadcrumb = "Settings › ${strings.t(H.appearance)}",
+                breadcrumb = "Settings › ${strings.t(H.appearance)} › ${strings.t(A.languageCard)}",
                 section = SearchSection.APPEARANCE,
                 icon = ZenithIcons.Translate,
                 destination = SearchDestination.Route(Screen.LanguageSettings.createRoute()),
@@ -766,23 +819,6 @@ object SettingsSearchCatalog {
                     "Switch the app language to Indonesian, Russian, or English"
                 ),
                 concepts = setOf("language")
-            ),
-            SearchableFeature(
-                id = "header_info_and_duration",
-                title = strings.t(A.headerInfoButton),
-                subtitle = "Show/hide the header info button and format long durations as days + hours",
-                breadcrumb = "Settings › ${strings.t(H.appearance)}",
-                section = SearchSection.APPEARANCE,
-                icon = ZenithIcons.Info,
-                destination = SearchDestination.Route(Screen.SettingsCategory.createRoute("Appearance")),
-                keywords = listOf(
-                    "info", "header", "button", "help", "duration", "days", "hours", "format"
-                ),
-                intents = listOf(
-                    "Hide or show the info icon button in the top bar",
-                    "Show long durations over 24 hours as days and hours"
-                ),
-                concepts = setOf("help", "theme")
             ),
 
             // ========================

@@ -11,7 +11,11 @@ sealed class Screen(
     object Home : Screen("home", "Home", ZenithIcons.Home)
     object Focus : Screen("focus", "Focus", ZenithIcons.Shield)
     object Settings : Screen("settings", "Settings", ZenithIcons.Settings)
-    object Search : Screen("search", "Search", ZenithIcons.Search)
+    object Search : Screen("search?origin={origin}", "Search", ZenithIcons.Search) {
+        fun createRoute(sharedOrigin: String? = null): String =
+            if (sharedOrigin.isNullOrBlank()) "search"
+            else "search?origin=${android.net.Uri.encode(sharedOrigin)}"
+    }
     object UsageStats :
         Screen("usage_stats?origin={origin}", "Usage Stats", ZenithIcons.List) {
         fun createRoute(sharedOrigin: String? = null): String =
@@ -121,6 +125,18 @@ sealed class Screen(
         fun createRoute(sharedOrigin: String? = null): String =
             if (sharedOrigin.isNullOrBlank()) "overlay_appearance"
             else "overlay_appearance?origin=${android.net.Uri.encode(sharedOrigin)}"
+    }
+
+    object LiquidGlassCustomizer : Screen("liquid_glass_customizer?origin={origin}", "Liquid Glass", ZenithIcons.WaterDrop) {
+        fun createRoute(sharedOrigin: String? = null): String =
+            if (sharedOrigin.isNullOrBlank()) "liquid_glass_customizer"
+            else "liquid_glass_customizer?origin=${android.net.Uri.encode(sharedOrigin)}"
+    }
+
+    object HudAppearance : Screen("hud_appearance?origin={origin}", "HUD Appearance", ZenithIcons.Timer) {
+        fun createRoute(sharedOrigin: String? = null): String =
+            if (sharedOrigin.isNullOrBlank()) "hud_appearance"
+            else "hud_appearance?origin=${android.net.Uri.encode(sharedOrigin)}"
     }
 
     object SettingsCategory : Screen("settings_category/{category}", "Settings", ZenithIcons.Settings) {
